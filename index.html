@@ -197,6 +197,7 @@ label.f{flex-direction:column}
 .auto.warn{background:var(--r-amb-bg);color:var(--r-amb)} .auto.bad{background:var(--r-red-bg);color:var(--r-red)}
 .sugc{font-family:var(--f-body);font-size:14px}
 details.zone{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--moss);border-radius:4px;padding:0}
+details.zone.zok{border-left-color:var(--r-grn)} details.zone.zok .zs{color:var(--r-grn);font-weight:600}
 details.zone summary{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;font-size:17px;list-style:none}
 details.zone summary::-webkit-details-marker{display:none}
 details.zone summary::after{content:"▾";font-size:14px;color:var(--muted)}
@@ -206,6 +207,9 @@ details.zone[open] summary::after{content:"▴"}
 .zin{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
 .prueba,.pcard{border:1px solid var(--line);border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
 .rowbtn{align-self:flex-end;font:500 12px var(--f-mono);border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;text-decoration:underline}
+.cls.sug{background:transparent!important;outline:1.5px dashed currentColor;outline-offset:-1.5px}
+.legacy{font-size:13px;color:var(--muted);border-left:3px solid var(--line,#ccc);padding:4px 8px}
+.warnline{color:var(--r-amb);font-size:13px}
 .cls{display:inline-flex;align-items:center;justify-content:center;font:700 13px var(--f-disp);min-width:22px;height:22px;border-radius:4px;padding:0 5px}
 .c-grn{background:var(--r-grn-bg);color:var(--r-grn)} .c-yel{background:var(--r-yel-bg);color:var(--r-yel)} .c-amb{background:var(--r-amb-bg);color:var(--r-amb)} .c-red{background:var(--r-red-bg);color:var(--r-red)}
 .ck.clsb{border-radius:4px;text-align:left}
@@ -364,7 +368,7 @@ const B_VTA=[
   {id:"hfallos",l:"Historial de fallos (árbol o alineación)",y:"t"},
   {id:"topo",l:"Topografía",y:"s",o:["Llano","Pendiente suave","Pendiente fuerte"]},
   {id:"cambios",l:"Cambios en la zona",y:"m",o:["Ninguno","Cambio de rasante","Obras / zanjas","Raíces cortadas","Apertura del entorno","Cambio hidrológico"],g:"cambios"},
-  {id:"suelo",l:"Suelo",y:"m",o:["Volumen limitado","Encharcado a menudo","Superficial","Compactado","Pavimento sobre raíces"]},
+  {id:"suelo",l:"Suelo",y:"m",o:["Sin limitaciones","Volumen limitado","Encharcado a menudo","Superficial","Compactado","Pavimento sobre raíces"]},
   {id:"alcor",l:"Superficie de plantación",y:"s",o:["Alcorque","Terrizo","Parterre / césped","Pavimento"]},
   {id:"viento",l:"Exposición al viento",y:"s",o:["Protegida","Parcial","Total","Viento canalizado"]},
   {id:"vdom",l:"Viento dominante",y:"t"}]},
@@ -402,12 +406,13 @@ const num=v=>{const x=parseFloat(String(v??"").replace(",","."));return isNaN(x)
 function migrate(t){
   t.v=t.v||{};t.pruebas=t.pruebas||[];t.acts=t.acts||[];t.partes=t.partes||[];
   if(t.rapido==null)t.rapido=false;if(t.clase==null)t.clase="";if(t.prio==null)t.prio="";
-  t.partes.forEach(p=>{["zona","modo","lof","mit"].forEach(k=>{if(p[k]==null)p[k]=""});if(p.fres==null)p.fres=0;if(p.sres==null)p.sres=0;if(!p.tipo)p.tipo="peatones";if(!p.defectos)p.defectos=[]});
+  t.partes.forEach(p=>{["zona","modo","lof","mit"].forEach(k=>{if(p[k]==null)p[k]=""});if(p.fres==null)p.fres=0;if(p.sres==null)p.sres=0;if(!p.tipo)p.tipo="peatones";if(!p.defectos)p.defectos=[];if(p.coste==null)p.coste=""});
+  if(t.costeMit&&t.partes.length){const w=worstPart(t);if(w&&w.p&&!w.p.coste){w.p.coste=t.costeMit;t.costeMit=""}}
   return t;
 }
 const newTree=()=>migrate({id:uid(),codigo:"",especie:"",emplazamiento:"",dap:"",altura:"",fecha:today(),evaluador:(()=>{try{return localStorage.getItem("qtra-evaluador")||""}catch(e){return ""}})(),
   accion:"",revision:"",notas:"",costeMit:"",pos:null,v:{hora:new Date().toTimeString().slice(0,5)},pruebas:[{}],partes:[]});
-const newPart=()=>({nombre:"",zona:"",modo:"",lof:"",diam:"",tipo:"peatones",t:0,n:1,s:0,f:0,mit:"",fres:0,sres:0,defectos:[],obs:""});
+const newPart=()=>({nombre:"",zona:"",modo:"",lof:"",diam:"",tipo:"peatones",t:0,n:1,s:0,f:0,mit:"",coste:"",fres:0,sres:0,defectos:[],obs:""});
 function hdOf(t){const d=num(t.dap),h=num(t.altura);return d&&h?h/(d/100):null}
 function trMin(t){let m=null;(t.pruebas||[]).forEach(p=>{const R=num(p.R),x=num(p.t);if(R&&x!=null){const v=x/R;if(m==null||v<m)m=v}});return m}
 function lofs(t){const out=[];ZONES.forEach(z=>{if(t.v[z.id+"_lof"])out.push(t.v[z.id+"_lof"])});(t.partes||[]).forEach(p=>{if(p.lof)out.push(p.lof)});return out}
@@ -416,12 +421,27 @@ function sugClase(t){
   if(L.includes("Inminente")||v.salud==="Muerto")return{c:"D",w:L.includes("Inminente")?"probabilidad de fallo inminente":"árbol muerto"};
   if(L.includes("Probable")||(tr!=null&&tr<0.32))return{c:"C",w:L.includes("Probable")?"probabilidad de fallo probable":"t/R por debajo de 0,32"};
   if(L.includes("Posible")||v.salud==="Malo")return{c:"B",w:L.includes("Posible")?"probabilidad de fallo posible":"estado general malo"};
-  if(L.length||v.salud||t.rapido)return{c:"A",w:t.rapido?"modo rápido, sin defectos":"todo improbable y estado bueno o regular"};
+  if(!t.rapido&&!zonasOk(t))return null;
+  if(L.length||v.salud||t.rapido)return{c:"A",w:t.rapido?"modo rápido, sin defectos":"tres zonas revisadas, todo improbable"};
   return null;
 }
+const zonaOk=(t,z)=>(t.v[z+"_d"]||[]).length>0||!!t.v[z+"_lof"];
+const zonasOk=t=>ZONES.every(z=>zonaOk(t,z.id));
 const claseDe=t=>t.clase||(sugClase(t)||{}).c||"";
+const clsBadge=t=>{const c=claseDe(t);if(!c)return "";return t.clase?`<span class="cls c-${CLASES[c].k}" title="${CLASES[c].n}">${c}</span>`:`<span class="cls sug c-${CLASES[c].k}" title="Sugerida, sin confirmar">${c}?</span>`};
+// Parte de un árbol en modo rápido: lo oculto no sale en fichas, CSV ni GeoJSON
+const HIDDEN_V=()=>[...B_VTA.filter(b=>!b.q).flatMap(b=>b.f.map(f=>f.id)),...ZONES.flatMap(z=>[z.id+"_d",z.id+"_r",z.id+"_lof",z.id+"_obs",...z.n.map(n=>n.id),...(z.s||[]).map(x=>x.id)]),"martillo","martloc","avanz","avanzt"];
+function visible(t){t=migrate(JSON.parse(JSON.stringify(t)));if(!t.rapido)return t;HIDDEN_V().forEach(k=>delete t.v[k]);t.partes=[];t.pruebas=[];return t}
+function hiddenCount(t){const v=t.v;let d=0;ZONES.forEach(z=>d+=(v[z.id+"_d"]||[]).filter(x=>x!==SP).length);return{d,p:t.partes.length,pr:t.pruebas.filter(p=>p.ins).length}}
+const ZMAP={"Copa y ramas":"copa","Tronco":"tronco","Raíces y cuello":"raiz"};
+function prioSug(t){const b=band(treeRiskV3(t)).k,c=claseDe(t);
+  if(b==="red"||c==="D")return "1";if(b==="amb"||c==="C")return "2";if(b==="yel"||c==="B")return "3";if(c||b!=="none")return "4";return ""}
+function addMonths(d,m){const x=new Date(d+"T12:00");if(isNaN(x))return "";x.setMonth(x.getMonth()+m);return x.toISOString().slice(0,10)}
+function partBenefit(p){const r=partRisk(p);if(r==null)return null;const rr=p.fres?partRisk({...p,s:p.sres||p.s,f:p.fres}):0;return VOSL*Math.max(0,r-(rr||0))}
+const eur=x=>x.toLocaleString("es-ES",{maximumFractionDigits:x<10?2:0})+" €";
 const treeRiskV3=t=>t.rapido?null:treeRisk(t);
 const PRIO={"1":"Inmediata","2":"Alta","3":"Media","4":"Baja"};
+const ESPECIES=["Abies pinsapo (Pinsapo)", "Acer pseudoplatanus", "Aesculus hippocastanum (Castaño de Indias)", "Arbutus unedo (Madroño)", "Betula pendula (Abedul)", "Betula pendula purpurea", "Buddleja davidii (Flor de las mariposas)", "Cedrus atlantica (Cedro del Atlas)", "Cedrus deodara (Cedro del Himalaya)", "Cercis siliquastrum (Arbol del amor)", "Cupressocyparis leylandii", "Evonymus japonicus (Evonimo)", "Fraxinus angustifolia (Fresno)", "Ilex aquifolium (Acebo)", "Juglans regia (Nogal)", "Laurus nobilis (Laurel)", "Magnolia grandiflora", "Malus domestica (Manzano)", "Nerium oleander (Adelfa)", "Olea europaea (Olivo)", "Picea abies", "Pinus pinea (Pino Piñonero)", "Platanus × hispanica", "Populus tremula (Alamo temblón)", "Prunus avium (Cerezo)", "Prunus domestica (Ciruelo)", "Prunus laurocerasus (Falso laurel)", "Prunus pissardii (Ciruelo Japonés)", "Pyrus communis (Peral)", "Quercus ilex (Encina)", "Robinia pseudoacacia (Falsa acacia)", "Salix babylonica (Sauce llorón)", "Sambucus nigra (Saúco)", "Syringa vulgaris (Lilo)", "Taxus baccata (Tejo)", "Thuja occidentalis (Tuya)", "Tilia platyphyllos (Tilo)", "Viburnum tinus (Durillo)"];
 
 // ===================== UI =====================
 const $=s=>document.querySelector(s);
@@ -431,13 +451,14 @@ const openZ=new Set();
 const urls=new Map();
 function fotoURL(f){if(!urls.has(f.id))urls.set(f.id,URL.createObjectURL(f.blob));return urls.get(f.id)}
 function freeURLs(){urls.forEach(u=>URL.revokeObjectURL(u));urls.clear()}
-function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>e.hidden=true,2600)}
+function toast(t,ms=2600){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>e.hidden=true,ms)}
 const uid=()=>"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>new Date().toISOString().slice(0,10);
 const fmtM=v=>v==null||v===""?"":Number(v).toLocaleString("es-ES",{minimumFractionDigits:1,maximumFractionDigits:1});
 const info=g=>g?`<button type="button" class="info" data-g="${g}" aria-label="Qué significa">i</button>`:"";
 function showGloss(g){const b=$("#gloss");b.querySelector("p").textContent=GLOSS[g]||"";b.hidden=false}
 
+let rapidoAsk=false;
 function render(){
   $("#topActions").innerHTML=editing
     ?`<button class="btn ghost" id="bBack">← Volver</button><button class="btn ghost" id="bFicha">Ficha</button><button class="btn primary" id="bSave">Guardar</button>`
@@ -447,7 +468,7 @@ function render(){
   bindTop();
 }
 function bindTop(){
-  $("#bNew")&&($("#bNew").onclick=()=>{editing=newTree();editingFotos=[];confirmDel=false;tab="datos";openZ.clear();render();scrollTo(0,0)});
+  $("#bNew")&&($("#bNew").onclick=()=>{editing=newTree();editingFotos=[];confirmDel=false;rapidoAsk=false;tab="datos";openZ.clear();render();scrollTo(0,0)});
   $("#bBack")&&($("#bBack").onclick=async()=>{stopGps();editing=null;freeURLs();await loadAll();render()});
   $("#bSave")&&($("#bSave").onclick=saveEditing);
   $("#bZip")&&($("#bZip").onclick=exportZip);
@@ -459,9 +480,16 @@ function bindTop(){
 async function saveEditing(){
   if(!editing.codigo.trim()){toast("Pon un código al árbol antes de guardar");tab="datos";rerenderKeep();return}
   stopGps();
+  const t=editing,falta=[];
+  if(!t.revision){const c=claseDe(t);if(c&&CLASES[c].m&&t.fecha)t.revision=addMonths(t.fecha,CLASES[c].m)}
+  if(!t.pos)falta.push("GPS");
+  if(!editingFotos.length)falta.push("fotos");
+  if(!t.rapido){const nz=ZONES.filter(z=>!zonaOk(t,z.id)).map(z=>z.t.split(" ")[0].toLowerCase());if(nz.length)falta.push("zonas sin revisar ("+nz.join(", ")+")");
+    const inc=t.partes.filter(p=>!p.t||!p.f||(sizeApplies(p)&&!p.s)).length;if(inc)falta.push(inc+" parte"+(inc>1?"s":"")+" con QTRA incompleto")}
+  if(!t.clase)falta.push("clase sin confirmar");
   try{editing.actualizado=new Date().toISOString();try{localStorage.setItem("qtra-evaluador",editing.evaluador||"")}catch(e){}
     await tx("arboles","readwrite",s=>s.put(JSON.parse(JSON.stringify(editing))));
-    editing=null;freeURLs();await loadAll();render();toast("Guardado")}
+    editing=null;freeURLs();await loadAll();render();toast(falta.length?"Guardado · Falta: "+falta.join(", "):"Guardado",falta.length?6000:2600)}
   catch(e){toast("No se pudo guardar: "+e.message)}
 }
 
@@ -480,6 +508,7 @@ function renderList(){
     <div class="dist">${Object.keys(counts).map(k=>counts[k]?`<span style="width:${counts[k]/total*100}%;background:${colors[k]}"></span>`:"").join("")}</div>
     <div class="legend">${Object.keys(counts).filter(k=>counts[k]||k!=="none").map(k=>`<span><i class="dot" style="background:${colors[k]}"></i>${names[k]} <b>${counts[k]}</b></span>`).join("")}</div>
     <div class="legend">${Object.keys(cc).map(k=>`<span><span class="cls c-${CLASES[k].k}">${k}</span> ${CLASES[k].n} <b>${cc[k]}</b></span>`).join("")}</div>
+    ${items.some(x=>x.c&&!x.t.clase)?`<div class="sub"><span class="cls sug c-grn">A?</span> clase sugerida, sin confirmar en el bloque K</div>`:""}
   </section>
   <input id="q" class="search" type="search" placeholder="Buscar por código, especie o lugar" value="${esc(query)}">
   <div class="list">`;
@@ -489,12 +518,12 @@ function renderList(){
       <span class="code">${esc(t.codigo||"—")}</span>
       <span class="meta"><div class="sp">${esc(t.especie||"Especie sin indicar")}</div>
         <div class="sub">${[esc(t.emplazamiento||""),t.dap?`DAP ${esc(t.dap)} cm`:"",t.pos?"📍 UTM":"",nf?`${nf} foto${nf>1?"s":""}`:"",t.rapido?"modo rápido":""].filter(Boolean).join(" · ")}</div></span>
-      <span class="risk">${c?`<span class="cls c-${CLASES[c].k}" title="${CLASES[c].n}">${c}</span> `:""}<span class="chip b-${b.k}">${t.rapido?"sin QTRA":(w&&w.r!=null&&nT(w.p)>1?fmtPart(w.p):fmtRisk(r))}</span><div class="sub">${w&&w.r!=null?`${notation(w.p)} · ${esc(w.p.nombre)}`:(t.rapido?"":b.t)}</div></span>
+      <span class="risk">${c?clsBadge(t)+" ":""}<span class="chip b-${b.k}">${t.rapido?"sin QTRA":(w&&w.r!=null&&nT(w.p)>1?fmtPart(w.p):fmtRisk(r))}</span><div class="sub">${w&&w.r!=null?`${notation(w.p)} · ${esc(w.p.nombre)}`:(t.rapido?"":b.t)}</div></span>
     </button>`});
   h+=`</div></div>`;
   $("#view").innerHTML=h;
   $("#q").oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;renderList();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
-  document.querySelectorAll(".tree").forEach(el=>el.onclick=async()=>{const t=arboles.find(x=>x.id===el.dataset.id);editing=migrate(JSON.parse(JSON.stringify(t)));editingFotos=await fotosDe(t.id);confirmDel=false;tab="datos";openZ.clear();render();scrollTo(0,0)});
+  document.querySelectorAll(".tree").forEach(el=>el.onclick=async()=>{const t=arboles.find(x=>x.id===el.dataset.id);editing=migrate(JSON.parse(JSON.stringify(t)));editingFotos=await fotosDe(t.id);confirmDel=false;rapidoAsk=false;tab="datos";openZ.clear();render();scrollTo(0,0)});
 }
 
 function optList(name,arr,sel){return `<div class="opts" role="radiogroup">${arr.map((o,i)=>`<label class="opt"><input type="radio" name="${name}" value="${i+1}" ${sel===i+1?"checked":""}><span class="n">${i+1}</span><span>${o.d}</span><span class="p">${o.p}</span></label>`).join("")}</div>`}
@@ -529,12 +558,14 @@ function fotosHtml(){
 
 // ---- piezas de formulario ----
 function ck(scope,id,o,on,cls=""){return `<button type="button" class="ck ${cls}" data-sc="${scope}" data-f="${id}" data-o="${esc(o)}" aria-pressed="${on}">${esc(o)}</button>`}
+const SINHOJA="Sin hoja (estación)",NOHOJA=["clor","necr","transp"];
 function vField(f){
   const v=editing.v,val=v[f.id];
+  if(NOHOJA.includes(f.id)&&v.foll===SINHOJA)return `<div class="grp${f.y==="s"?" wide":""}"><span class="lab">${f.l}${info(f.g)}</span><div class="auto">No evaluable sin hoja</div></div>`;
   if(f.y==="s"||f.y==="m"){const arr=f.y==="m"?(val||[]):[val];
     return `<div class="grp wide"><span class="lab">${f.l}${info(f.g)}</span><div class="cks" data-m="${f.y==="m"?1:0}">${f.o.map(o=>ck("v",f.id,o,arr.includes(o))).join("")}</div></div>`}
   if(f.y==="auto")return `<div class="grp"><span class="lab">${f.l}${info(f.g)}</span><div class="auto" id="d-${f.id}"></div></div>`;
-  if(f.y==="dap")return `<label class="f">${f.l}<input inputmode="decimal" data-t="dap" value="${esc(editing.dap)}"></label>`;
+  if(f.y==="dap")return `<label class="f">${f.l}<input inputmode="decimal" data-t="dap" value="${esc(editing.dap)}" ${num(v.per)?'readonly title="Calculado del perímetro"':""}></label>`;
   if(f.y==="alt")return `<label class="f">${f.l}<input inputmode="decimal" data-t="altura" value="${esc(editing.altura)}"></label>`;
   return `<label class="f${f.y==="t"?" wide":""}">${f.l}${info(f.g)}<input ${f.y==="n"?'inputmode="decimal"':""} data-v="${f.id}" value="${esc(val)}"></label>`;
 }
@@ -543,7 +574,7 @@ function tabsHtml(){
   const t=editing,np=t.partes.length,c=claseDe(t);
   return `<div class="etabs" role="tablist">
     <button role="tab" data-tab="datos" aria-selected="${tab==="datos"}">Datos</button>
-    <button role="tab" data-tab="vta" aria-selected="${tab==="vta"}">ISA/VTA${c?` <span class="cls c-${CLASES[c].k}">${c}</span>`:""}</button>
+    <button role="tab" data-tab="vta" aria-selected="${tab==="vta"}">ISA/VTA${c?" "+clsBadge(t):""}</button>
     <button role="tab" data-tab="qtra" aria-selected="${tab==="qtra"}">QTRA${t.rapido?"":` <span class="nb">${np}</span>`}</button></div>`;
 }
 
@@ -562,32 +593,51 @@ function renderEditor(){
 
 function datosHtml(){
   const t=editing;
-  return `<section class="card rapido ${t.rapido?"on":""}"><label class="sw"><input type="checkbox" id="e-rapido" ${t.rapido?"checked":""}><span><b>Árbol sin defectos · modo rápido</b><br><span class="sub">Solo datos, vitalidad, cierre y clase. Sin QTRA.</span></span></label>${info("rapido")}</section>
+  return `<section class="card rapido ${t.rapido?"on":""}"><label class="sw"><input type="checkbox" id="e-rapido" ${t.rapido||rapidoAsk?"checked":""}><span><b>Árbol sin defectos · modo rápido</b><br><span class="sub">Solo datos, vitalidad, cierre y clase. Sin QTRA.</span></span></label>${info("rapido")}
+    ${rapidoAsk?(()=>{const h=hiddenCount(t);return `<div class="banner" style="width:100%">Este árbol ya tiene ${[h.d&&h.d+" defecto"+(h.d>1?"s":""),h.p&&h.p+" parte"+(h.p>1?"s":""),h.pr&&h.pr+" prueba"+(h.pr>1?"s":"")].filter(Boolean).join(", ")}. En modo rápido no salen en fichas ni en el CSV/GeoJSON.
+      <div class="row" style="margin-top:8px"><button type="button" class="btn danger" id="bRapDel">Borrarlos</button><button type="button" class="btn" id="bRapKeep">Conservarlos ocultos</button><button type="button" class="btn ghost" id="bRapNo">Cancelar</button></div></div>`})():""}
+    ${t.rapido&&(()=>{const h=hiddenCount(t);return h.d||h.p||h.pr})()?`<div class="sub warnline">Hay datos de defectos ocultos por el modo rápido. No se exportan.</div>`:""}</section>
   ${blockCard("A","Identificación",`<div class="grid">
       <label class="f">Código<input id="e-codigo" data-t="codigo" value="${esc(t.codigo)}" placeholder="A-014"></label>
-      <label class="f">Especie<input data-t="especie" value="${esc(t.especie)}" placeholder="Platanus × hispanica"></label>
-      <label class="f wide">Ubicación / zona<input data-t="emplazamiento" value="${esc(t.emplazamiento)}"></label>
+      <label class="f">Especie<input data-t="especie" list="dl-esp" autocomplete="off" value="${esc(t.especie)}" placeholder="Elige de la lista o escribe otra"><datalist id="dl-esp">${ESPECIES.map(e=>`<option value="${esc(e)}">`).join("")}</datalist></label>
+      <label class="f wide">Ubicación<input data-t="emplazamiento" value="${esc(t.emplazamiento)}"></label>
       <label class="f">Fecha<input type="date" data-t="fecha" value="${esc(t.fecha)}"></label>
       <label class="f">Hora<input type="time" data-v="hora" value="${esc(t.v.hora)}"></label>
       <label class="f">Evaluador/a<input data-t="evaluador" value="${esc(t.evaluador)}"></label>
-      ${vField({id:"herr",l:"Herramientas utilizadas",y:"m",o:["Martillo de goma","Sonda / varilla","Prismáticos","Cinta diamétrica","Hipsómetro","Clinómetro",...INSTR.slice(0,4)],g:"herr"})}
+      ${vField({id:"herr",l:"Herramientas utilizadas",y:"m",o:["Martillo de goma","Sonda / varilla","Prismáticos","Cinta diamétrica","Hipsómetro","Clinómetro",...INSTR],g:"herr"})}
     </div>`)}
   ${gpsHtml(t)}
   ${fotosHtml()}
   ${blockCard("B","Dendrometría y estructura",`<div class="grid">${F_B.map(vField).join("")}</div>`)}`;
 }
 
+const SP="Sin problemas";
+const EXCL={suelo:"Sin limitaciones",cambios:"Ninguno",lim:"Ninguna",acts:"Sin actuación"}; // opciones que excluyen al resto
+// Reglas de los chips: «Sin problemas» excluye el resto de defectos de la zona
+function toggleCk(obj,f,o,multi){
+  if(!multi){obj[f]=obj[f]===o?"":o;return}
+  const a=obj[f]||[],on=a.includes(o);
+  const zm=f.match(/^(copa|tronco|raiz)_d$/);
+  if(zm&&o===SP&&!on){const z=zm[1],Z=ZONES.find(q=>q.id===z);
+    obj[f]=[SP];obj[z+"_r"]=[];(Z.n||[]).forEach(n=>obj[n.id]="");(Z.s||[]).forEach(x=>obj[x.id]="");
+    if(!obj[z+"_lof"])obj[z+"_lof"]="Improbable";return}
+  const ex=EXCL[f];
+  if(ex&&o===ex&&!on){obj[f]=[ex];return}
+  obj[f]=on?a.filter(x=>x!==o):[...a.filter(x=>!(zm&&x===SP)&&!(ex&&x===ex)),o];
+}
+function legacyHtml(p){const d=(p.defectos||[]).filter(Boolean);return d.length||p.obs?`<div class="legacy wide">Notas de la versión anterior: ${esc([d.join(", "),p.obs].filter(Boolean).join(" · "))}</div>`:""}
 function zoneHtml(z){
-  const v=editing.v,d=v[z.id+"_d"]||[],lof=v[z.id+"_lof"],open=openZ.has(z.id);
-  const sum=d.length?(d.includes("Sin problemas")&&d.length===1?"Sin problemas":`${d.filter(x=>x!=="Sin problemas").length} defecto${d.length>1?"s":""}`):"Sin revisar";
-  return `<details class="zone" data-z="${z.id}" ${open?"open":""}><summary><span>${z.t}</span><span class="zs">${sum}${lof?` · <b class="lofb l-${LOF.indexOf(lof)}">${lof}</b>`:""}</span></summary>
+  const v=editing.v,d=v[z.id+"_d"]||[],lof=v[z.id+"_lof"],open=openZ.has(z.id),ok=d.includes(SP),nd=d.filter(x=>x!==SP).length;
+  const sum=ok?SP:nd?`${nd} defecto${nd>1?"s":""}`:"Sin revisar";
+  return `<details class="zone${ok?" zok":""}" data-z="${z.id}" ${open?"open":""}><summary><span>${z.t}</span><span class="zs">${sum}${lof?` · <b class="lofb l-${LOF.indexOf(lof)}">${lof}</b>`:""}</span></summary>
     <div class="zin">
-      <div class="grp"><span class="lab">Defectos y condiciones</span><div class="cks" data-m="1">${z.d.map(o=>ck("v",z.id+"_d",o,d.includes(o))).join("")}</div></div>
-      <div class="grp"><span class="lab">Crecimiento de respuesta${info("resp")}</span><div class="cks" data-m="1">${z.r.map(o=>ck("v",z.id+"_r",o,(v[z.id+"_r"]||[]).includes(o))).join("")}</div></div>
+      <div class="grp"><span class="lab">Defectos y condiciones</span><div class="cks" data-m="1">${ok?ck("v",z.id+"_d",SP,true):z.d.map(o=>ck("v",z.id+"_d",o,d.includes(o))).join("")}</div>
+        ${ok?`<span class="sub">Zona revisada sin defectos. Desmarca «Sin problemas» para anotar alguno.</span>`:""}</div>
+      ${ok?"":`<div class="grp"><span class="lab">Crecimiento de respuesta${info("resp")}</span><div class="cks" data-m="1">${z.r.map(o=>ck("v",z.id+"_r",o,(v[z.id+"_r"]||[]).includes(o))).join("")}</div></div>
       <div class="grid">${z.n.map(n=>`<label class="f">${n.l}${info(n.g)}<input inputmode="decimal" data-v="${n.id}" value="${esc(v[n.id])}"></label>`).join("")}</div>
-      ${(z.s||[]).map(s=>`<div class="grp"><span class="lab">${s.l}${info(s.g)}</span><div class="cks" data-m="0">${s.o.map(o=>ck("v",s.id,o,v[s.id]===o)).join("")}</div></div>`).join("")}
+      ${(z.s||[]).filter(s=>z.id!=="tronco"||num(v.tr_incl)>0).map(s=>`<div class="grp"><span class="lab">${s.l}${info(s.g)}</span><div class="cks" data-m="0">${s.o.map(o=>ck("v",s.id,o,v[s.id]===o)).join("")}</div></div>`).join("")}`}
       <div class="grp"><span class="lab">Probabilidad de fallo de la zona (ISA)${info("lof")}</span><div class="cks" data-m="0">${LOF.map((o,i)=>ck("v",z.id+"_lof",o,lof===o,"lof l-"+i)).join("")}</div></div>
-      <label class="f">Principal preocupación<input data-v="${z.id}_obs" value="${esc(v[z.id+"_obs"])}"></label>
+      <label class="f">${ok?"Observaciones":"Principal preocupación"}<input data-v="${z.id}_obs" value="${esc(v[z.id+"_obs"])}"></label>
     </div></details>`;
 }
 function vtaHtml(){
@@ -621,7 +671,7 @@ function vtaHtml(){
         <label class="f">Diámetro en el punto de fallo (mm)<input inputmode="numeric" data-pk="diam" value="${esc(p.diam)}"></label>
         <label class="f wide">Modo de fallo<input data-pk="modo" value="${esc(p.modo)}" placeholder="Desgarro en unión con corteza incluida"></label>
         <div class="grp wide"><span class="lab">Probabilidad de fallo (ISA)${info("lof")}</span><div class="cks" data-m="0">${LOF.map((o,j)=>ck("p"+i,"lof",o,p.lof===o,"lof l-"+j)).join("")}</div></div>
-        </div><button type="button" class="rowbtn" data-delpa="${i}">Quitar parte</button></div>`).join("")}
+        ${legacyHtml(p)}</div><button type="button" class="rowbtn" data-delpa="${i}">Quitar parte</button></div>`).join("")}
       <div><button type="button" class="btn ghost" id="addPa">+ Añadir parte</button></div>`);
   }
   h+=blockCard("J","Cierre de la inspección",`<div class="grid">
@@ -667,22 +717,21 @@ function qtraHtml(){
           ${sizeApplies(p)?`<label class="f">Tamaño tras la medida<select class="pfs" data-k="sres"><option value="0">Igual</option>${SIZE.map((o,j)=>`<option value="${j+1}" ${+p.sres===j+1?"selected":""}>${j+1} · ${o.d}</option>`).join("")}</select></label>`:""}
           <label class="f">Prob. de fallo tras la medida<select class="pfs" data-k="fres"><option value="0">—</option>${POF.map((o,j)=>`<option value="${j+1}" ${+p.fres===j+1?"selected":""}>${j+1} · ${o}</option>`).join("")}</select></label>
           <div class="grp"><span class="lab">Riesgo residual</span><div class="auto ${bres.k==="red"?"bad":bres.k==="amb"?"warn":""}">${rres==null?"—":fmtRisk(rres)+" · "+bres.t}</div></div>
-        </div></div>
+          <label class="f">Coste de la medida (€)<input class="pf" data-k="coste" inputmode="decimal" value="${esc(p.coste)}" placeholder="420"></label>
+        </div>
+        <div class="sub">${(()=>{const bf=partBenefit(p);return bf==null?"Completa diana, tamaño y probabilidad para el balance coste-beneficio.":`Beneficio de la medida: VOSL × (riesgo − residual) ≈ <b class="mono">${eur(bf)}</b>${rres==null?" (sin residual indicado: se supone que lo elimina)":""}${p.coste?` frente a ${esc(p.coste)} € de coste.`:"."}${r<1e-4?" La desproporción grosera solo se plantea para riesgos ≥ 1/10.000.":""}`})()}</div></div>
     </section>`});
-  const tr=treeRiskV3(t),tb=band(tr),cost=tr!=null?VOSL*tr:null,c=claseDe(t);
+  const tr=treeRiskV3(t),tb=band(tr),c=claseDe(t);
   h+=`<section class="card"><div class="eyebrow">Conclusión del árbol</div>
     <div class="row" style="justify-content:space-between"><span>Riesgo QTRA más alto</span><span class="chip b-${tb.k}">${t.rapido?"sin QTRA":fmtRisk(tr)+" · "+tb.t}</span></div>
-    <div class="row" style="justify-content:space-between"><span>Clase VTA</span>${c?`<span class="cls c-${CLASES[c].k}">${c}</span> ${CLASES[c].n}`:`<span class="sub">sin asignar</span>`}</div>
-    ${t.rapido?"":`<div class="alarp">
-      <label class="f">Coste de la medida de control (€)<input id="e-costeMit" data-t="costeMit" inputmode="decimal" value="${esc(t.costeMit)}" placeholder="420"></label>
-      <div class="sub" style="min-width:0">${cost!=null?`Beneficio de eliminar el riesgo: VOSL × RoH ≈ <b class="mono">${cost.toLocaleString("es-ES",{maximumFractionDigits:cost<10?2:0})} €</b>${t.costeMit?` frente a ${esc(t.costeMit)} € de coste.${tr<1e-4?" La desproporción grosera solo se plantea para riesgos ≥ 1/10.000.":""}`:"."}`:"Completa una parte para el balance coste-beneficio."}</div></div>`}
+    <div class="row" style="justify-content:space-between"><span>Clase VTA</span>${c?`<span>${clsBadge(t)} ${CLASES[c].n}${t.clase?"":" · sugerida, confírmala en ISA/VTA bloque K"}</span>`:`<span class="sub">sin asignar</span>`}</div>
     <div class="grp"><span class="lab">Actuación propuesta</span><div class="cks" data-m="1">${ACTS.map(o=>ck("t","acts",o,t.acts.includes(o))).join("")}</div></div>
     <label class="f">Detalle de la actuación<input data-t="accion" value="${esc(t.accion)}"></label>
     <div class="grid">
       <div class="grp"><span class="lab">Prioridad (1 = más urgente)</span><div class="cks" data-m="0">${["1","2","3","4"].map(o=>ck("t","prio",o,t.prio===o)).join("")}</div></div>
       <label class="f">Próxima revisión<input type="date" data-t="revision" value="${esc(t.revision)}"></label>
     </div>
-    <div class="sub" id="d-revsug"></div>
+    <div class="sub" id="d-prsug"></div><div class="sub" id="d-revsug"></div>
     <label class="f">Notas generales<textarea data-t="notas">${esc(t.notas)}</textarea></label>
   </section>`;
   return h;
@@ -691,7 +740,8 @@ function qtraHtml(){
 function updDerived(){
   const t=editing;if(!t)return;
   const hd=hdOf(t),a=$("#d-hd");if(a){a.textContent=hd?Math.round(hd)+(hd>50?" · esbelto":""):"—";a.className="auto"+(hd>50?" warn":"")}
-  const s=sugClase(t),b=$("#d-clsug");if(b)b.innerHTML=s?`Sugerida: <b>${s.c}</b> · ${CLASES[s.c].n} <span class="sub">(${s.w})</span>`:"Sin datos suficientes para sugerir clase";
+  const s=sugClase(t),b=$("#d-clsug");if(b)b.innerHTML=s?`Sugerida: <b>${s.c}</b> · ${CLASES[s.c].n} <span class="sub">(${s.w})</span>${t.clase?"":" · <b>pulsa una clase para confirmarla</b>"}`:(!t.rapido&&!zonasOk(t)?"Revisa las tres zonas (copa, tronco y raíces) para poder sugerir clase":"Sin datos suficientes para sugerir clase");
+  const ps=prioSug(t),pe=$("#d-prsug");if(pe)pe.innerHTML=ps?`Prioridad sugerida por riesgo y clase: <b>${ps}</b> · ${PRIO[ps]}${t.prio&&t.prio!==ps?` <span class="warnline">· ⚠ la elegida (${t.prio}) no coincide</span>`:""}`:"";
   const c=t.clase,d=$("#d-cldesc");if(d)d.textContent=c?`${CLASES[c].r}. Revisión: ${CLASES[c].m?CLASES[c].m/12+" año"+(CLASES[c].m>12?"s":""):"actuación prioritaria"}.`+(s&&s.c!==c?` Elegida distinta de la sugerida (${s.c}).`:""):"";
   const r=$("#d-revsug"),cl=claseDe(t);if(r)r.textContent=cl&&CLASES[cl].m?`Clase ${cl}: revisión orientativa a los ${CLASES[cl].m/12} año${CLASES[cl].m>12?"s":""}.`:"";
 }
@@ -699,42 +749,66 @@ function focusKey(el){if(!el)return null;if(el.id)return "#"+el.id;const pi=el.c
   if(el.dataset.v)return `[data-v="${el.dataset.v}"]`;if(el.dataset.t)return `[data-t="${el.dataset.t}"]`;
   if(pi&&el.dataset.pk)return `[data-pi="${pi.dataset.pi}"] [data-pk="${el.dataset.pk}"]`;if(pr&&el.dataset.pk)return `[data-pr="${pr.dataset.pr}"] [data-pk="${el.dataset.pk}"]`;
   if(pa&&el.dataset.k)return `[data-part="${pa.dataset.part}"] [data-k="${el.dataset.k}"]`;return null}
-function rerenderKeep(){const y=scrollY,k=focusKey(document.activeElement);renderEditor();bindTop();scrollTo(0,y);if(k){const el=document.querySelector(k);if(el&&el.tagName!=="BUTTON")el.focus()}}
+function rerenderKeep(){if(rerenderKeep.busy)return;rerenderKeep.busy=true;try{const y=scrollY,k=focusKey(document.activeElement);renderEditor();bindTop();scrollTo(0,y);if(k){const el=document.querySelector(k);if(el&&el.tagName!=="BUTTON")el.focus()}}finally{rerenderKeep.busy=false}}
 
+// Campos enlazados: devuelve true si hay que repintar la pestaña
+function linked(t,sc,f,obj){const v=t.v;
+  if(sc==="v"&&f==="avanz"&&v.avanz==="Sí"&&v.datos!=="Preliminar (pendiente de evaluación avanzada)"){v.datos="Preliminar (pendiente de evaluación avanzada)";toast("Datos marcados como preliminares");return true}
+  if(sc==="v"&&f==="foll"&&v.foll===SINHOJA){NOHOJA.forEach(k=>v[k]="");const l=(v.lim||[]).filter(x=>x!=="Ninguna");if(!l.includes("Sin hoja"))l.push("Sin hoja");v.lim=l;return true}
+  if(sc==="v"&&f==="foll")return true;
+  if(sc==="v"&&(f==="edad"||f==="salud")&&obj[f]==="Muerto"){const o=f==="edad"?"salud":"edad";if(v[o]!=="Muerto"){v[o]="Muerto";toast(`${o==="edad"?"Edad":"Estado general"}: Muerto`);return true}}
+  if(sc==="t"&&f==="clase"&&t.clase&&!t.revision&&CLASES[t.clase].m&&t.fecha){t.revision=addMonths(t.fecha,CLASES[t.clase].m);toast("Próxima revisión: "+new Date(t.revision+"T12:00").toLocaleDateString("es-ES"))}
+  if(sc==="t"&&f==="prio")return false;
+  if(sc[0]==="p"&&f==="lof")syncZoneLof(t,obj);
+  return false}
+function syncZoneLof(t,p){const z=ZMAP[p.zona];if(!z||!p.lof)return;const v=t.v,cur=v[z+"_lof"];
+  if(LOF.indexOf(p.lof)>LOF.indexOf(cur||"")){const Z=ZONES.find(q=>q.id===z);
+    if((v[z+"_d"]||[]).includes(SP)&&p.lof!=="Improbable"){toast(`⚠ ${Z.t}: marcada «Sin problemas» pero la parte es ${p.lof.toLowerCase()}`);return}
+    v[z+"_lof"]=p.lof;toast(`${Z.t}: probabilidad subida a ${p.lof} (peor parte)`)}}
 function bindEditor(){
   const t=editing,V=$("#view");
   V.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{stopGps();tab=b.dataset.tab;renderEditor();bindTop();scrollTo(0,0)});
   V.querySelectorAll(".info").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();showGloss(b.dataset.g)});
   V.querySelectorAll("[data-t]").forEach(el=>el.oninput=()=>{t[el.dataset.t]=el.value;if(el.dataset.t==="codigo")$("#hTitle").textContent=t.codigo||"Árbol sin código";if(el.dataset.t==="dap"||el.dataset.t==="altura")updDerived()});
-  const cm=$("#e-costeMit");if(cm)cm.onchange=()=>rerenderKeep();
   V.querySelectorAll("[data-v]").forEach(el=>el.oninput=()=>{t.v[el.dataset.v]=el.value;
-    if(el.dataset.v==="per"){const p=num(el.value);if(p){t.dap=(p/Math.PI).toFixed(1).replace(".",",");const d=V.querySelector('[data-t="dap"]');if(d)d.value=t.dap}}updDerived()});
-  const rp=$("#e-rapido");if(rp)rp.onchange=()=>{t.rapido=rp.checked;rerenderKeep()};
+    if(el.dataset.v==="per"){const p=num(el.value),d=V.querySelector('[data-t="dap"]');if(p){t.dap=(p/Math.PI).toFixed(1).replace(".",",");if(d)d.value=t.dap}if(d)d.readOnly=!!p}updDerived()});
+  const rp=$("#e-rapido");if(rp)rp.onchange=()=>{const h=hiddenCount(t);
+    if(rp.checked&&(h.d||h.p||h.pr)){rapidoAsk=true;rerenderKeep();return}
+    rapidoAsk=false;t.rapido=rp.checked;rerenderKeep()};
+  $("#bRapDel")&&($("#bRapDel").onclick=()=>{HIDDEN_V().forEach(k=>delete t.v[k]);t.partes=[];t.pruebas=[{}];t.rapido=true;rapidoAsk=false;rerenderKeep();toast("Defectos borrados · modo rápido")});
+  $("#bRapKeep")&&($("#bRapKeep").onclick=()=>{t.rapido=true;rapidoAsk=false;rerenderKeep()});
+  $("#bRapNo")&&($("#bRapNo").onclick=()=>{rapidoAsk=false;rerenderKeep()});
   // chips: v (campos VTA), t (campos del árbol), pN (parte N)
   V.querySelectorAll(".ck").forEach(b=>b.onclick=()=>{
     const sc=b.dataset.sc,f=b.dataset.f,o=b.dataset.o,multi=b.parentElement.dataset.m==="1";
     const obj=sc==="v"?t.v:sc==="t"?t:t.partes[+sc.slice(1)];
-    if(multi){const a=obj[f]||[];obj[f]=a.includes(o)?a.filter(x=>x!==o):[...a,o]}else obj[f]=obj[f]===o?"":o;
+    toggleCk(obj,f,o,multi);
+    if(linked(t,sc,f,obj)){rerenderKeep();return}
     const cur=obj[f];b.parentElement.querySelectorAll(".ck").forEach(x=>x.setAttribute("aria-pressed",multi?(cur||[]).includes(x.dataset.o):cur===x.dataset.o));
     if(/_lof$|_d$/.test(f)||sc[0]==="p"||f==="clase"){const z=b.closest("details");if(z){const zz=ZONES.find(q=>q.id===z.dataset.z);const was=z.open;z.outerHTML=zoneHtml(zz);rebindZone(zz.id,was)}}
     if(sc[0]==="p"||f==="clase"||f==="salud")updTabs();
+    if(sc[0]==="p"&&f==="lof"){const zz=ZMAP[obj.zona];if(zz){const zd=document.querySelector(`details.zone[data-z="${zz}"]`);if(zd){const was=zd.open;zd.outerHTML=zoneHtml(ZONES.find(q=>q.id===zz));rebindZone(zz,was)}}}
     updDerived()});
+  bindIncl();
   V.querySelectorAll("details.zone").forEach(d=>d.ontoggle=()=>{d.open?openZ.add(d.dataset.z):openZ.delete(d.dataset.z)});
   // pruebas
   V.querySelectorAll("[data-pr]").forEach(w=>{const i=+w.dataset.pr;w.querySelectorAll("[data-pk]").forEach(el=>{el.oninput=el.onchange=()=>{t.pruebas[i][el.dataset.pk]=el.value;
+    if(el.dataset.pk==="ins"&&el.value){const h=t.v.herr||[];if(!h.includes(el.value)){t.v.herr=[...h,el.value];toast(`${el.value} añadido a herramientas`)}}
     const R=num(t.pruebas[i].R),x=num(t.pruebas[i].t),r=R&&x!=null?x/R:null,o=w.querySelector("[data-trr]");if(o){o.textContent=r==null?"—":r.toFixed(2).replace(".",",")+(r<0.32?" ⚠":"");o.className="auto"+(r!=null&&r<0.32?" bad":"")}updDerived()}})});
   V.querySelectorAll("[data-delpr]").forEach(b=>b.onclick=()=>{t.pruebas.splice(+b.dataset.delpr,1);if(!t.pruebas.length)t.pruebas.push({});rerenderKeep()});
   $("#addPr")&&($("#addPr").onclick=()=>{t.pruebas.push({});rerenderKeep()});
   // partes (bloque I)
   V.querySelectorAll("[data-pi]").forEach(w=>{const i=+w.dataset.pi;w.querySelectorAll("[data-pk]").forEach(el=>{el.oninput=el.onchange=()=>{const p=t.partes[i];p[el.dataset.pk]=el.value;
-    if(el.dataset.pk==="diam"&&el.type!=="select-one"){const s=sizeFromDiam(p.diam);if(s>0)p.s=s}}})});
+    if(el.dataset.pk==="diam"&&el.type!=="select-one"){const s=sizeFromDiam(p.diam);if(s>0)p.s=s}
+    if(el.dataset.pk==="zona"&&el.type==="select-one"){if(p.zona==="Árbol completo"&&!p.diam&&num(t.dap)){p.diam=String(Math.round(num(t.dap)*10));const s=sizeFromDiam(p.diam);if(s>0)p.s=s;toast("Diámetro = DAP ("+p.diam+" mm)")}syncZoneLof(t,p);rerenderKeep()}}})});
   V.querySelectorAll("[data-delpa]").forEach(b=>b.onclick=()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Pulsa otra vez para quitar";return}t.partes.splice(+b.dataset.delpa,1);rerenderKeep()});
   $("#addPa")&&($("#addPa").onclick=()=>{t.partes.push(newPart());rerenderKeep();const l=V.querySelectorAll("[data-pi]");if(l.length)l[l.length-1].querySelector("input").focus()});
   $("#goI")&&($("#goI").onclick=()=>{tab="vta";renderEditor();bindTop();const c=[...document.querySelectorAll(".bh")].find(h=>h.textContent.includes("Partes"));if(c)c.scrollIntoView()});
   // QTRA
   V.querySelectorAll("[data-part]").forEach(sec=>{const i=+sec.dataset.part,p=t.partes[i];
     sec.querySelectorAll(".pf").forEach(el=>{const k=el.dataset.k;
-      if(k==="n")el.onchange=e=>{p.n=nT({n:e.target.value});rerenderKeep()};else el.oninput=e=>{p[k]=e.target.value}});
+      if(k==="n")el.onchange=e=>{p.n=nT({n:e.target.value});rerenderKeep()};else el.oninput=e=>{p[k]=e.target.value};
+      if(k==="coste")el.onchange=()=>rerenderKeep()});
     sec.querySelectorAll(".pfs").forEach(el=>el.onchange=()=>{p[el.dataset.k]=+el.value;rerenderKeep()});
     sec.querySelectorAll(".bTipo").forEach(b=>b.onclick=()=>{p.tipo=b.dataset.k;p.t=0;rerenderKeep()});
     ["t","s","f"].forEach(k=>sec.querySelectorAll(`input[name="${k}${i}"]`).forEach(r=>r.onchange=()=>{p[k]=+r.value;rerenderKeep()}));
@@ -759,14 +833,18 @@ function bindEditor(){
     V.querySelectorAll(".ph img").forEach(im=>im.onclick=()=>{$("#viewerImg").src=im.src;$("#viewer").hidden=false});
   }
 }
+function bindIncl(){const ti=document.querySelector('[data-v="tr_incl"]');if(!ti)return;const t=editing;
+  ti.onchange=()=>{const d=ti.closest("details");if(!d||!d.isConnected||rerenderKeep.busy||bindIncl.busy)return;bindIncl.busy=true;setTimeout(()=>bindIncl.busy=false);if(!(num(ti.value)>0)){t.v.tr_corr="";t.v.tr_evol=""}const was=d.open;d.outerHTML=zoneHtml(ZONES[1]);rebindZone("tronco",was)}}
 function rebindZone(id,wasOpen){const d=document.querySelector(`details.zone[data-z="${id}"]`);if(!d)return;if(wasOpen)d.open=true;
   // reasignar eventos solo dentro de la zona
   const t=editing;
   d.ontoggle=()=>{d.open?openZ.add(id):openZ.delete(id)};
   d.querySelectorAll(".info").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();showGloss(b.dataset.g)});
   d.querySelectorAll("[data-v]").forEach(el=>el.oninput=()=>{t.v[el.dataset.v]=el.value});
+  bindIncl();
   d.querySelectorAll(".ck").forEach(b=>b.onclick=()=>{const f=b.dataset.f,o=b.dataset.o,multi=b.parentElement.dataset.m==="1";
-    if(multi){const a=t.v[f]||[];t.v[f]=a.includes(o)?a.filter(x=>x!==o):[...a,o]}else t.v[f]=t.v[f]===o?"":o;
+    toggleCk(t.v,f,o,multi);
+    if(linked(t,"v",f,t.v)){rerenderKeep();return}
     const z=ZONES.find(q=>q.id===id),was=d.open;d.outerHTML=zoneHtml(z);rebindZone(id,was);updTabs();updDerived()});
 }
 function updTabs(){const old=document.querySelector(".etabs");if(!old)return;old.outerHTML=tabsHtml();document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{stopGps();tab=b.dataset.tab;renderEditor();bindTop();scrollTo(0,0)})}
@@ -816,30 +894,30 @@ $("#galIn").onchange=e=>addFotos([...e.target.files]);
 function csvText(fotosPor){
   const head=["codigo","especie","emplazamiento","fecha","evaluador","x_etrs89_utm30","y_etrs89_utm30","precision_m","perimetro_cm","dap_cm","altura_m","hd","edad","estructura","estado_general","vigor","transparencia","modo_rapido",
     "def_copa","lof_copa","def_tronco","lof_tronco","def_raiz","lof_raiz","inclinacion_g","tR_min","eval_avanzada","clase","clase_sugerida",
-    "parte","parte_zona","modo_fallo","lof_parte","diana_tipo","diana_rango","n_dianas","diam_parte_mm","tamano_rango","pof_rango","notacion","riesgo","riesgo_equivalente","categoria","medida","riesgo_residual",
+    "parte","parte_zona","modo_fallo","lof_parte","diana_tipo","diana_rango","n_dianas","diam_parte_mm","tamano_rango","pof_rango","notacion","riesgo","riesgo_equivalente","categoria","medida","riesgo_residual","coste_medida_eur","beneficio_medida_eur",
     "actuacion","prioridad","revision","notas","fotos"];
   const q=v=>{v=String(v??"");return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const n2=v=>v==null||v===""?"":String(v).replace(".",",");
   const j=a=>(a||[]).join(", ");
   const rows=[head.join(";")];
-  arboles.forEach(t0=>{const t=migrate(JSON.parse(JSON.stringify(t0))),v=t.v,hd=hdOf(t),tm=trMin(t),sg=sugClase(t);
+  arboles.forEach(t0=>{const t=visible(t0),v=t.v,hd=hdOf(t),tm=trMin(t),sg=sugClase(t);
     const base=[t.codigo,t.especie,t.emplazamiento,t.fecha,t.evaluador,n2(t.pos?.x),n2(t.pos?.y),t.pos?.acc!=null?Math.round(t.pos.acc):"",n2(v.per),n2(t.dap),n2(t.altura),hd?Math.round(hd):"",v.edad,v.estr,v.salud,v.vigor,v.transp,t.rapido?"sí":"no",
-      j(v.copa_d),v.copa_lof,j(v.tronco_d),v.tronco_lof,j(v.raiz_d),v.raiz_lof,n2(v.tr_incl),tm!=null?n2(tm.toFixed(2)):"",v.avanz,claseDe(t),sg?sg.c:""];
+      j(v.copa_d),v.copa_lof,j(v.tronco_d),v.tronco_lof,j(v.raiz_d),v.raiz_lof,n2(v.tr_incl),tm!=null?n2(tm.toFixed(2)):"",v.avanz,t.clase,sg?sg.c:""];
     const tail=[[...t.acts,t.accion].filter(Boolean).join(" · "),t.prio,t.revision,t.notas,(fotosPor[t.id]||[]).join(", ")];
     const ps=t.rapido||!t.partes.length?[null]:t.partes;
     ps.forEach(p=>{const mid_=p?(()=>{const r=partRisk(p),rr=p.fres?partRisk({...p,s:p.sres||p.s,f:p.fres}):null;
-        return [p.nombre,p.zona,p.modo,p.lof,TARGET[p.tipo]?.label,p.t||"",nT(p),p.diam,sizeApplies(p)?(p.s||""):"P",p.f||"",notation(p),fmtPart(p),fmtRisk(r),band(r).t,p.mit,rr!=null?fmtRisk(rr):""]})():Array(16).fill("");
+        return [p.nombre,p.zona,p.modo,p.lof,TARGET[p.tipo]?.label,p.t||"",nT(p),p.diam,sizeApplies(p)?(p.s||""):"P",p.f||"",notation(p),fmtPart(p),fmtRisk(r),band(r).t,p.mit,rr!=null?fmtRisk(rr):"",n2(p.coste),(b=>b==null?"":Math.round(b))(partBenefit(p))]})():Array(18).fill("");
       rows.push([...base,...mid_,...tail].map(q).join(";"))})});
   return "﻿"+rows.join("\r\n");
 }
 function geojsonText(fotosPor){
-  const feats=arboles.filter(t=>t.pos).map(t0=>{const t=migrate(JSON.parse(JSON.stringify(t0))),v=t.v,r=treeRiskV3(t),w=t.rapido?null:worstPart(t),hd=hdOf(t),tm=trMin(t);
+  const feats=arboles.filter(t=>t.pos).map(t0=>{const t=visible(t0),v=t.v,r=treeRiskV3(t),w=t.rapido?null:worstPart(t),hd=hdOf(t),tm=trMin(t);
     const L=lofs(t),lmax=L.length?LOF[Math.max(...L.map(x=>LOF.indexOf(x)))]:null;
     return{type:"Feature",geometry:{type:"Point",coordinates:[t.pos.x,t.pos.y]},properties:{
     codigo:t.codigo,especie:t.especie,emplazamiento:t.emplazamiento,fecha:t.fecha,evaluador:t.evaluador,
     precision_m:t.pos.acc!=null?Math.round(t.pos.acc):null,origen_pos:t.pos.fuente,dap_cm:num(t.dap),altura_m:num(t.altura),hd:hd?Math.round(hd):null,
     edad:v.edad||null,estado:v.salud||null,vigor:v.vigor||null,modo_rapido:!!t.rapido,
-    clase:claseDe(t)||null,lof_max:lmax,tR_min:tm!=null?+tm.toFixed(2):null,
+    clase:t.clase||null,clase_sugerida:(sugClase(t)||{}).c||null,lof_max:lmax,tR_min:tm!=null?+tm.toFixed(2):null,
     def_copa:(v.copa_d||[]).join(", ")||null,def_tronco:(v.tronco_d||[]).join(", ")||null,def_raiz:(v.raiz_d||[]).join(", ")||null,
     n_partes:t.rapido?0:t.partes.length,peor_parte:w?.p?.nombre||null,notacion:w&&w.r!=null?notation(w.p):null,riesgo:t.rapido?null:fmtRisk(r),riesgo_valor:r,categoria:t.rapido?null:band(r).t,
     actuacion:[...t.acts,t.accion].filter(Boolean).join(" · ")||null,prioridad:t.prio?+t.prio:null,revision:t.revision||null,notas:t.notas||null,fotos:(fotosPor[t.id]||[]).join(", ")}}});
@@ -933,15 +1011,15 @@ function repURL(f){const u=URL.createObjectURL(f.blob);repURLs.push(u);return u}
 function freeReportURLs(){repURLs.splice(0).forEach(u=>URL.revokeObjectURL(u))}
 function closeReport(){$("#report").hidden=true;$("#report").innerHTML="";freeReportURLs();document.querySelector(".wrap").hidden=false;if(editing)rerenderKeep();}
 function fichaHtml(t,fotos,ent){
-  t=migrate(t);
-  const v=t.v,ll=latlonOf(t.pos),tr=treeRiskV3(t),tb=band(tr),cost=tr!=null?VOSL*tr:null,c=claseDe(t),s=sugClase(t),hd=hdOf(t),trm=t.rapido?null:trMin(t);
+  t=visible(t);
+  const v=t.v,ll=latlonOf(t.pos),tr=treeRiskV3(t),tb=band(tr),c=claseDe(t),s=sugClase(t),hd=hdOf(t),trm=t.rapido?null:trMin(t);
   const fs=(fotos||[]).slice(0,4),nf=fs.length;
   const gm=ll?`https://www.google.com/maps?q=${ll.lat.toFixed(6)},${ll.lon.toFixed(6)}`:"";
   const val=x=>x==null||x===""||(Array.isArray(x)&&!x.length)?"—":esc(Array.isArray(x)?x.join(", "):x);
   const fdate=d=>d?new Date(d+"T12:00").toLocaleDateString("es-ES"):"—";
   const head=(pg,tot)=>`<div class="fhead"><div><div class="ent">${esc(ent||"Evaluación de arbolado · ISA/VTA · QTRA")}</div><h2>${val(t.especie)}</h2><div class="sub" style="color:#555">${val(t.emplazamiento)}</div></div>
-    <div style="text-align:right"><span class="fcode">${val(t.codigo)}</span>${c?` <span class="fcls fc-${CLASES[c].k}">Clase ${c}</span>`:""}<div class="pg">Hoja ${pg} de ${tot}</div></div></div>`;
-  const foot=`<div class="ffoot"><span>ISA/VTA · QTRA v5.3.9 (nota en español, 2025) · VOSL 2.400.000 € · cálculo QTRA aproximado, contrastar con la calculadora oficial</span><span>Cartografía: © Instituto Geográfico Nacional (CC BY 4.0) · ${new Date().toLocaleDateString("es-ES")}</span></div>`;
+    <div style="text-align:right"><span class="fcode">${val(t.codigo)}</span>${c?` <span class="fcls fc-${CLASES[c].k}"${t.clase?"":' style="background:none;outline:1.5px dashed currentColor"'}>Clase ${c}${t.clase?"":" (sugerida)"}</span>`:""}<div class="pg">Hoja ${pg} de ${tot}</div></div></div>`;
+  const foot=`<div class="ffoot"><span>ISA/VTA · QTRA v5.3.9 (nota en español, 2025) · VOSL 2.400.000 €</span><span>Cartografía: © Instituto Geográfico Nacional (CC BY 4.0) · ${new Date().toLocaleDateString("es-ES")}</span></div>`;
   const two=!t.rapido;
   const kv=(l,x)=>`<div><b>${l}</b>${x}</div>`;
   // ---------- Hoja 1: identificación, localización y evaluación ISA/VTA ----------
@@ -981,7 +1059,7 @@ function fichaHtml(t,fotos,ent){
       ${(t.pruebas||[]).some(p=>p.ins)?`<table class="ftable"><thead><tr><th>Instrumento</th><th>Altura</th><th>Orient.</th><th>R</th><th>t</th><th>t/R</th><th>Resultado</th></tr></thead><tbody>${t.pruebas.filter(p=>p.ins).map(p=>{const R=num(p.R),x=num(p.t),r=R&&x!=null?x/R:null;return `<tr><td>${esc(p.ins)}</td><td>${p.h?esc(p.h)+" cm":"—"}</td><td>${val(p.or)}</td><td>${p.R?esc(p.R)+" cm":"—"}</td><td>${p.t?esc(p.t)+" cm":"—"}</td><td>${r!=null?r.toFixed(2).replace(".",","):"—"}</td><td>${val(p.res)}</td></tr>`}).join("")}</tbody></table>`:""}`;
   }
   p1+=`<h3>Conclusión de la evaluación visual</h3>
-    <div class="fclase">${c?`<span class="big fc-${CLASES[c].k}">${c}</span><div><b>${CLASES[c].n}</b><br>${CLASES[c].r}.${s&&s.c!==c?` <span class="gr">(sugerida por los datos: ${s.c})</span>`:""}</div>`:"<div>Clase sin asignar</div>"}</div>
+    <div class="fclase">${t.clase?`<span class="big fc-${CLASES[c].k}">${c}</span><div><b>${CLASES[c].n}</b><br>${CLASES[c].r}.${s&&s.c!==c?` <span class="gr">(sugerida por los datos: ${s.c})</span>`:""}</div>`:c?`<span class="big fc-${CLASES[c].k}" style="background:none;outline:2px dashed currentColor">${c}</span><div><b>Clase sin confirmar</b> · sugerida por los datos: ${CLASES[c].n}<br><span class="gr">${esc(s.w)}</span></div>`:"<div>Clase sin asignar</div>"}</div>
     <div class="fgrid f3">${kv("Limitaciones",val(v.lim))}${kv("Datos",val(v.datos))}${kv("Observaciones",val(v.obs))}</div>
     ${two?"":`<h3>Actuación</h3><div class="fconc"><span>Actuación</span><span><b>${[...t.acts,t.accion].filter(Boolean).map(esc).join(" · ")||"—"}</b></span><span>Próxima revisión</span><span>${fdate(t.revision)}</span></div>
       ${nf?`<h3>Fotografías</h3><div class="fphotos" style="--n:${Math.min(nf,4)}">${fs.map(f=>`<figure><img src="${repURL(f)}" alt="${esc(f.nombre)}"><figcaption>${esc(f.nombre)}</figcaption></figure>`).join("")}</div>`:""}`}
@@ -993,18 +1071,17 @@ function fichaHtml(t,fotos,ent){
     <h3>Evaluación del riesgo · QTRA</h3>
     ${(t.partes||[]).length?`<table class="ftable"><thead><tr><th>Parte</th><th>Diana</th><th>Tamaño</th><th>Prob. fallo</th><th>Riesgo de daño</th><th>Tras la medida</th></tr></thead><tbody>
       ${t.partes.map(p=>{const r=partRisk(p),b=band(r),rr=p.fres?partRisk({...p,s:p.sres||p.s,f:p.fres}):null,br=band(rr);return `<tr>
-        <td><b>${esc(p.nombre||"—")}</b>${p.zona?`<br><span class="gr">${esc(p.zona)}</span>`:""}${p.modo?`<br><span class="gr">${esc(p.modo)}</span>`:""}</td>
+        <td><b>${esc(p.nombre||"—")}</b>${p.zona?`<br><span class="gr">${esc(p.zona)}</span>`:""}${p.modo?`<br><span class="gr">${esc(p.modo)}</span>`:""}${(p.defectos||[]).length||p.obs?`<br><span class="gr"><i>Notas versión anterior: ${esc([(p.defectos||[]).join(", "),p.obs].filter(Boolean).join(" · "))}</i></span>`:""}</td>
         <td>${TARGET[p.tipo]?.label} ${p.t||"?"}${nT(p)>1?` (${nT(p)}T)`:""}<br><span class="gr">${p.t?esc(TARGET[p.tipo].desc[p.t-1]):""}</span></td>
         <td>${sizeApplies(p)?`${p.s||"?"}${p.diam?`<br><span class="gr">${esc(p.diam)} mm</span>`:""}`:"P"}</td>
         <td>${p.f||"?"}<br><span class="gr">${p.f?POF[p.f-1]:""}${p.lof?"<br>ISA: "+p.lof:""}</span></td>
         <td><span class="fchip fc-${b.k}">${fmtPart(p)}</span>${nT(p)>1&&r!=null?`<br><span class="gr">≈ ${fmtRisk(r)}</span>`:""}<br>${b.t}</td>
-        <td>${p.mit?esc(p.mit):"—"}${rr!=null?`<br><span class="fchip fc-${br.k}">${fmtRisk(rr)}</span><br>${br.t}`:""}</td></tr>`}).join("")}
+        <td>${p.mit?esc(p.mit):"—"}${rr!=null?`<br><span class="fchip fc-${br.k}">${fmtRisk(rr)}</span><br>${br.t}`:""}${p.mit||p.coste?(()=>{const bf=partBenefit(p);return `<br><span class="gr">${p.coste?"Coste "+esc(p.coste)+" €":""}${bf!=null?(p.coste?" · ":"")+"beneficio ≈ "+eur(bf):""}</span>`})():""}</td></tr>`}).join("")}
       </tbody></table>`:`<p>Sin partes evaluadas.</p>`}
     <h3>Conclusión</h3>
     <div class="fconc">
       <span>Riesgo QTRA más alto</span><span><span class="fchip fc-${tb.k}">${fmtRisk(tr)}</span> <b>${tb.t}</b> — ${tb.a}</span>
-      <span>Clase VTA</span><span>${c?`<b>${c} · ${CLASES[c].n}</b>`:"—"}</span>
-      ${cost!=null?`<span>Balance ALARP</span><span>VOSL × RoH ≈ ${cost.toLocaleString("es-ES",{maximumFractionDigits:cost<10?2:0})} €${t.costeMit?` frente a ${esc(t.costeMit)} € de coste de control`:""}</span>`:""}
+      <span>Clase VTA</span><span>${c?`<b>${c} · ${CLASES[c].n}</b>${t.clase?"":" (sugerida, sin confirmar)"}`:"—"}</span>
       <span>Actuación</span><span><b>${[...t.acts,t.accion].filter(Boolean).map(esc).join(" · ")||"—"}</b></span>
       <span>Prioridad</span><span>${t.prio?`<b>${t.prio}</b> · ${PRIO[t.prio]}`:"—"}</span>
       <span>Próxima revisión</span><span>${fdate(t.revision)}</span>
