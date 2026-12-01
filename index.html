@@ -510,7 +510,7 @@ function renderList(){
     <div class="legend">${Object.keys(cc).map(k=>`<span><span class="cls c-${CLASES[k].k}">${k}</span> ${CLASES[k].n} <b>${cc[k]}</b></span>`).join("")}</div>
     ${items.some(x=>x.c&&!x.t.clase)?`<div class="sub"><span class="cls sug c-grn">A?</span> clase sugerida, sin confirmar en el bloque K</div>`:""}
   </section>
-  <input id="q" class="search" type="search" placeholder="Buscar por código, especie o lugar" value="${esc(query)}">
+  <input id="q" class="search" type="search" placeholder="Buscar por código o especie" value="${esc(query)}">
   <div class="list">`;
   if(!items.length)h+=`<div class="empty">Aún no hay árboles. Pulsa <b>+ Nuevo árbol</b> para la primera ficha.</div>`;
   shown.forEach(({t,r,c})=>{const b=band(r),w=t.rapido?null:worstPart(t),nf=fotoCount[t.id]||0;
@@ -600,7 +600,6 @@ function datosHtml(){
   ${blockCard("A","Identificación",`<div class="grid">
       <label class="f">Código<input id="e-codigo" data-t="codigo" value="${esc(t.codigo)}" placeholder="A-014"></label>
       <label class="f">Especie<input data-t="especie" list="dl-esp" autocomplete="off" value="${esc(t.especie)}" placeholder="Elige de la lista o escribe otra"><datalist id="dl-esp">${ESPECIES.map(e=>`<option value="${esc(e)}">`).join("")}</datalist></label>
-      <label class="f wide">Ubicación<input data-t="emplazamiento" value="${esc(t.emplazamiento)}"></label>
       <label class="f">Fecha<input type="date" data-t="fecha" value="${esc(t.fecha)}"></label>
       <label class="f">Hora<input type="time" data-v="hora" value="${esc(t.v.hora)}"></label>
       <label class="f">Evaluador/a<input data-t="evaluador" value="${esc(t.evaluador)}"></label>
@@ -1017,7 +1016,7 @@ function fichaHtml(t,fotos,ent){
   const gm=ll?`https://www.google.com/maps?q=${ll.lat.toFixed(6)},${ll.lon.toFixed(6)}`:"";
   const val=x=>x==null||x===""||(Array.isArray(x)&&!x.length)?"—":esc(Array.isArray(x)?x.join(", "):x);
   const fdate=d=>d?new Date(d+"T12:00").toLocaleDateString("es-ES"):"—";
-  const head=(pg,tot)=>`<div class="fhead"><div><div class="ent">${esc(ent||"Evaluación de arbolado · ISA/VTA · QTRA")}</div><h2>${val(t.especie)}</h2><div class="sub" style="color:#555">${val(t.emplazamiento)}</div></div>
+  const head=(pg,tot)=>`<div class="fhead"><div><div class="ent">${esc(ent||"Evaluación de arbolado · ISA/VTA · QTRA")}</div><h2>${val(t.especie)}</h2>${t.emplazamiento?`<div class="sub" style="color:#555">${esc(t.emplazamiento)}</div>`:""}</div>
     <div style="text-align:right"><span class="fcode">${val(t.codigo)}</span>${c?` <span class="fcls fc-${CLASES[c].k}"${t.clase?"":' style="background:none;outline:1.5px dashed currentColor"'}>Clase ${c}${t.clase?"":" (sugerida)"}</span>`:""}<div class="pg">Hoja ${pg} de ${tot}</div></div></div>`;
   const foot=`<div class="ffoot"><span>ISA/VTA · QTRA v5.3.9 (nota en español, 2025) · VOSL 2.400.000 €</span><span>Cartografía: © Instituto Geográfico Nacional (CC BY 4.0) · ${new Date().toLocaleDateString("es-ES")}</span></div>`;
   const two=!t.rapido;
