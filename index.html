@@ -56,6 +56,10 @@ header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:1
 .dist span{display:block}
 .mapwrap{display:flex;flex-direction:column;gap:8px}
 #lmap{height:calc(100dvh - 210px);min-height:340px;border:1px solid var(--line);border-radius:6px;background:#d9d7cf}
+.minimap,#lmap{isolation:isolate;position:relative}
+.minimap{height:220px;border-radius:6px;border:1px solid var(--line);background:#d9d7cf;margin:8px 0 2px;z-index:0}
+.minimap.edit{height:300px;outline:2px solid #e3261b}
+.mdrag{width:26px;height:26px;border-radius:50%;background:#e3261b;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.4)}
 .mlab{background:rgba(255,255,255,.88);border:0;box-shadow:none;padding:0 3px;font:600 11px "Barlow",sans-serif;color:#1d1f19}
 .mlab::before{display:none}
 .lowz .mlab{display:none}
@@ -295,8 +299,6 @@ details.zone[open] summary::after{content:"▴"}
 @media print{.fgrid.f3{grid-template-columns:repeat(3,1fr)}.gloss{display:none!important}}
 @media (max-width:600px){.fgrid.f3{grid-template-columns:1fr 1fr}}
 </style>
-<link rel="stylesheet" href="lib/leaflet.css">
-<script src="lib/leaflet.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -536,14 +538,39 @@ function showGloss(g){const b=$("#gloss");b.querySelector("p").textContent=GLOSS
 let rapidoAsk=false,mapOpen=false,lmap=null,mapLayer="pnoa";
 const PUNTO="#e3261b";
 function closeMap(){mapOpen=false;if(lmap){lmap.remove();lmap=null}}
-function renderMap(){
+// Leaflet se carga solo al abrir el mapa: primero la copia local (lib/), si no está, desde internet
+function loadLeaflet(){if(window.L)return Promise.resolve();if(loadLeaflet.p)return loadLeaflet.p;
+  const add=(js,css)=>new Promise((ok,ko)=>{const l=document.createElement("link");l.rel="stylesheet";l.href=css;document.head.appendChild(l);
+    const sc=document.createElement("script");sc.src=js;sc.onload=ok;sc.onerror=()=>{l.remove();sc.remove();ko()};document.head.appendChild(sc)});
+  const C="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
+  return loadLeaflet.p=add("lib/leaflet.js","lib/leaflet.css").catch(()=>add(C+"leaflet.js",C+"leaflet.css")).catch(()=>{loadLeaflet.p=null})}
+// Mapa pequeño en la ficha con la posición tomada; en modo «Ajustar» el punto se puede arrastrar
+let miniMap=null,miniEdit=false;
+async function initMini(t){
+  if(miniMap){try{miniMap.remove()}catch(e){}miniMap=null}
+  const el=$("#miniMap"),ll=latlonOf(t.pos);if(!el||!ll)return;
+  await loadLeaflet();if(typeof L==="undefined"){el.innerHTML=`<div class="empty">Sin cobertura: no se puede mostrar el mapa.</div>`;return}
+  if(!el.isConnected||editing!==t)return;
+  const m=miniMap=L.map(el,{zoomControl:true,attributionControl:false,maxZoom:21,scrollWheelZoom:false}).setView([ll.lat,ll.lon],19);
+  L.tileLayer(BASEMAPS.pnoa.url("{z}","{x}","{y}"),{maxNativeZoom:19,maxZoom:21}).addTo(m);
+  arboles.filter(a=>a.id!==t.id).forEach(a=>{const q=latlonOf(a.pos);if(q)L.circleMarker([q.lat,q.lon],{radius:5,color:"#fff",weight:1.5,fillColor:"#8a8a8a",fillOpacity:1}).bindTooltip(esc(a.codigo||""),{direction:"right",offset:[5,0]}).addTo(m)});
+  if(t.pos.acc&&!miniEdit)L.circle([ll.lat,ll.lon],{radius:t.pos.acc,color:"#e3261b",weight:1,fillOpacity:.08,interactive:false}).addTo(m);
+  if(miniEdit){
+    const mk=L.marker([ll.lat,ll.lon],{draggable:true,icon:L.divIcon({className:"",html:'<div class="mdrag"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(m);
+    mk.on("dragend",()=>{const g=mk.getLatLng(),u=toUTM30(g.lat,g.lng);t.pos={x:u.x,y:u.y,lat:g.lat,lon:g.lng,acc:null,fuente:"mapa",prev:t.pos.prev||(t.pos.fuente==="gps"?{x:t.pos.x,y:t.pos.y,acc:t.pos.acc}:null),fecha:new Date().toISOString()};
+      const c=$("#gpsCard .coords");if(c)c.innerHTML=`X ${fmtM(u.x)}<br>Y ${fmtM(u.y)}`});
+  }else L.circleMarker([ll.lat,ll.lon],{radius:8,color:"#fff",weight:2,fillColor:"#e3261b",fillOpacity:1}).addTo(m);
+}
+async function renderMap(){
   const pts=arboles.map(t=>({t,ll:latlonOf(t.pos),c:claseDe(t)})).filter(x=>x.ll),sin=arboles.length-pts.length;
   $("#view").innerHTML=`<div class="sheet mapwrap">
     <div class="row" style="justify-content:space-between"><div class="seg">${["pnoa","base"].map(k=>`<button type="button" class="bLay" data-k="${k}" aria-pressed="${mapLayer===k}">${k==="pnoa"?"Ortofoto":"Mapa IGN"}</button>`).join("")}</div>
       <button type="button" class="btn ghost" id="bMapGps">📍 Mi posición</button></div>
     <div id="lmap"></div>
     <div class="sub">${pts.length} árbol${pts.length===1?"":"es"} en el mapa${sin?` · ${sin} sin coordenadas`:""}. Toca un punto para abrir el árbol. El mapa necesita cobertura.</div></div>`;
-  if(typeof L==="undefined"){$("#lmap").innerHTML=`<div class="empty">No se pudo cargar el mapa.</div>`;return}
+  $("#lmap").innerHTML=`<div class="empty">Cargando mapa…</div>`;await loadLeaflet();
+  if(!mapOpen||!$("#lmap"))return;$("#lmap").innerHTML="";
+  if(typeof L==="undefined"){$("#lmap").innerHTML=`<div class="empty">No se pudo cargar el mapa. Hace falta cobertura.</div>`;return}
   lmap=L.map("lmap",{maxZoom:21,zoomControl:true,attributionControl:true});
   const lay={pnoa:L.tileLayer(BASEMAPS.pnoa.url("{z}","{x}","{y}"),{maxNativeZoom:19,maxZoom:21,attribution:"PNOA © IGN"}),
              base:L.tileLayer(BASEMAPS.base.url("{z}","{x}","{y}"),{maxNativeZoom:19,maxZoom:21,attribution:"© IGN"})};
@@ -571,7 +598,7 @@ function render(){
 function bindTop(){
   $("#bMap")&&($("#bMap").onclick=()=>{mapOpen=true;render();scrollTo(0,0)});
   $("#bMapBack")&&($("#bMapBack").onclick=()=>{closeMap();render()});
-  $("#bNew")&&($("#bNew").onclick=()=>{editing=newTree();editingFotos=[];confirmDel=false;rapidoAsk=false;tab="datos";openZ.clear();render();scrollTo(0,0)});
+  $("#bNew")&&($("#bNew").onclick=()=>{editing=newTree();editingFotos=[];confirmDel=false;rapidoAsk=false;miniEdit=false;tab="datos";openZ.clear();render();scrollTo(0,0)});
   $("#bBack")&&($("#bBack").onclick=async()=>{stopGps();editing=null;freeURLs();await loadAll();render()});
   $("#bSave")&&($("#bSave").onclick=saveEditing);
   $("#bZip")&&($("#bZip").onclick=exportZip);
@@ -582,11 +609,11 @@ function bindTop(){
 }
 async function saveEditing(){
   if(!editing.codigo.trim()){toast("Pon un código al árbol antes de guardar");tab="datos";rerenderKeep();return}
+  if(!editing.pos){if(gpsWatch!=null&&gpsBest){fixGps()}else{toast("Sin coordenadas no se puede guardar. Pulsa Tomar GPS o Escribir X/Y.",5000);tab="datos";renderEditor();bindTop();const g=$("#gpsCard");if(g)g.scrollIntoView({block:"center"});return}}
   stopGps();
   const t=editing,falta=[];
   if(!t.revision){const c=claseDe(t);if(c&&CLASES[c].m&&t.fecha)t.revision=addMonths(t.fecha,CLASES[c].m)}
   if(arboles.some(x=>x.id!==t.id&&String(x.codigo).trim()===t.codigo.trim()))falta.push("⚠ código "+t.codigo+" repetido");
-  if(!t.pos)falta.push("GPS");
   if(!editingFotos.length)falta.push("fotos");
   if(!t.rapido){const nz=ZONES.filter(z=>!zonaOk(t,z.id)).map(z=>z.t.split(" ")[0].toLowerCase());if(nz.length)falta.push("zonas sin revisar ("+nz.join(", ")+")");
     const inc=t.partes.filter(p=>!targets(p).length||!p.f||(sizeApplies(p)&&!p.s)).length;if(inc)falta.push(inc+" parte"+(inc>1?"s":"")+" con QTRA incompleto")}
@@ -629,7 +656,7 @@ function renderList(){
   $("#q").oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;renderList();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
   document.querySelectorAll(".tree").forEach(el=>el.onclick=()=>openTree(el.dataset.id));
 }
-async function openTree(id){const t=arboles.find(x=>x.id===id);if(!t)return;closeMap();editing=migrate(JSON.parse(JSON.stringify(t)));editingFotos=await fotosDe(t.id);confirmDel=false;rapidoAsk=false;tab="datos";openZ.clear();render();scrollTo(0,0)}
+async function openTree(id){const t=arboles.find(x=>x.id===id);if(!t)return;closeMap();editing=migrate(JSON.parse(JSON.stringify(t)));editingFotos=await fotosDe(t.id);confirmDel=false;rapidoAsk=false;miniEdit=false;tab="datos";openZ.clear();render();scrollTo(0,0)}
 
 function optList(name,arr,sel){return `<div class="opts" role="radiogroup">${arr.map((o,i)=>`<label class="opt"><input type="radio" name="${name}" value="${i+1}" ${sel===i+1?"checked":""}><span class="n">${i+1}</span><span>${o.d}</span><span class="p">${o.p}</span></label>`).join("")}</div>`}
 function accClass(a){return a==null?"b-none":a<=5?"b-grn":a<=15?"b-yel":"b-amb"}
@@ -640,11 +667,13 @@ function gpsHtml(t){
   return `<section class="card" id="gpsCard">
     <div class="row" style="justify-content:space-between"><div class="eyebrow">Posición · ETRS89 UTM 30N (EPSG:25830)</div>
       ${p&&p.acc!=null?`<span class="acc ${accClass(p.acc)}">± ${Math.round(p.acc)} m</span>`:""}</div>
-    ${p?`<div class="coords">X ${fmtM(p.x)}<br>Y ${fmtM(p.y)}</div><div class="sub">${p.fuente==="gps"?`GPS · ${esc((p.fecha||"").replace("T"," ").slice(0,16))}${p.lat!=null?` · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`:""}`:"Introducida a mano"}${p.lon!=null&&(p.lon<-6||p.lon>0)?" · Fuera del huso 30: coordenadas prolongadas":""}</div>`:`<div class="sub">Sin posición. Ponte junto al tronco y pulsa <b>Tomar GPS</b>.</div>`}
+    ${p?`<div class="coords">X ${fmtM(p.x)}<br>Y ${fmtM(p.y)}</div><div class="sub">${p.fuente==="gps"?`GPS${p.n>1?` (media de ${p.n} lecturas)`:""} · ${esc((p.fecha||"").replace("T"," ").slice(0,16))}${p.lat!=null?` · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`:""}`:p.fuente==="mapa"?"Ajustada en el mapa":"Introducida a mano"}${p.lon!=null&&(p.lon<-6||p.lon>0)?" · Fuera del huso 30: coordenadas prolongadas":""}</div>`:`<div class="sub">Sin posición. Ponte junto al tronco y pulsa <b>Tomar GPS</b>.</div>`}
+    ${p&&!live?`<div class="minimap${miniEdit?" edit":""}" id="miniMap"></div>
+      <div class="sub">${miniEdit?"<b>Arrastra el punto rojo</b> hasta el tronco y pulsa Hecho.":"Punto rojo: este árbol · gris: los ya guardados. Hace falta cobertura para la ortofoto."}</div>`:""}
     ${live?`<div class="banner" id="gpsLive">Buscando señal… ${gpsBest?`mejor precisión ± ${Math.round(gpsBest.acc)} m`:""}</div>`:""}
     <div class="row">
       ${live?`<button class="btn primary" id="bGpsStop">Fijar esta posición</button><button class="btn ghost" id="bGpsCancel">Cancelar</button>`
-            :`<button class="btn primary" id="bGps">📍 Tomar GPS</button><button class="btn ghost" id="bManual">Escribir X/Y</button>${p?`<button class="btn ghost" id="bPosDel">Borrar</button>`:""}`}
+            :`<button class="btn primary" id="bGps">📍 Tomar GPS</button><button class="btn ghost" id="bManual">Escribir X/Y</button>${p?`<button class="btn ghost" id="bMini">${miniEdit?"Hecho":"Ajustar en el mapa"}</button><button class="btn ghost" id="bPosDel">Borrar</button>`:""}`}
     </div>
     <div class="gpsbox" id="manualBox" hidden>
       <label class="f">X (m)<input id="mX" inputmode="decimal" placeholder="442400" value="${p?esc(p.x):""}"></label>
@@ -928,7 +957,9 @@ function bindEditor(){
     $("#bGps")&&($("#bGps").onclick=startGps);
     $("#bGpsStop")&&($("#bGpsStop").onclick=()=>fixGps());
     $("#bGpsCancel")&&($("#bGpsCancel").onclick=()=>{stopGps();rerenderKeep()});
-    $("#bPosDel")&&($("#bPosDel").onclick=()=>{t.pos=null;rerenderKeep()});
+    $("#bPosDel")&&($("#bPosDel").onclick=()=>{t.pos=null;miniEdit=false;rerenderKeep()});
+    $("#bMini")&&($("#bMini").onclick=()=>{miniEdit=!miniEdit;rerenderKeep()});
+    initMini(t);
     $("#bManual")&&($("#bManual").onclick=()=>{$("#manualBox").hidden=false;$("#mX").focus()});
     $("#bManualOk")&&($("#bManualOk").onclick=()=>{const x=parseFloat($("#mX").value.replace(",",".")),y=parseFloat($("#mY").value.replace(",","."));
       if(!(x>100000&&x<1000000&&y>3800000&&y<4900000)){toast("Revisa X/Y: no parecen UTM 30N en España peninsular");return}
@@ -961,23 +992,34 @@ $("#viewer").onclick=()=>{$("#viewer").hidden=true};
 // ---- GPS: escucha la señal y se queda con la lectura más precisa ----
 function startGps(){
   if(!("geolocation" in navigator)){toast("Este navegador no da acceso al GPS");return}
-  gpsBest=null;
+  gpsBest=null;gpsWin=null;
   gpsWatch=navigator.geolocation.watchPosition(pos=>{
-    const c=pos.coords;
-    if(!gpsBest||c.accuracy<gpsBest.acc)gpsBest={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude};
-    const live=$("#gpsLive");if(live)live.textContent=`Buscando señal… mejor precisión ± ${Math.round(gpsBest.acc)} m`;
-    if(gpsBest.acc<=4)fixGps();
-  },err=>{stopGps();rerenderKeep();toast(err.code===1?"Permiso de ubicación denegado. Actívalo en los ajustes del navegador.":"Sin señal GPS. Prueba en un claro o junto a la copa.")},
+    const c=pos.coords,r={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude};
+    if(!gpsBest||r.acc<gpsBest.acc)gpsBest=r;
+    // Al llegar a ±4 m empieza a promediar durante GPS_SEG segundos
+    if(!gpsWin&&r.acc<=4){gpsWin={t0:Date.now(),pts:[]};gpsTick=setInterval(gpsLiveTxt,500);gpsTimer=setTimeout(()=>fixGps(),GPS_SEG*1000)}
+    if(gpsWin)gpsWin.pts.push(r);
+    gpsLiveTxt();
+  },err=>{
+    if(err.code!==1&&(gpsBest||err.code===2))return; // fallo pasajero: sigue escuchando
+    stopGps();gpsWin=null;rerenderKeep();toast(err.code===1?"Permiso de ubicación denegado. Actívalo en los ajustes del navegador.":"Sin señal GPS. Prueba en un claro o junto a la copa.")},
   {enableHighAccuracy:true,maximumAge:0,timeout:60000});
   rerenderKeep();
 }
-function stopGps(){if(gpsWatch!=null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null}}
+const GPS_SEG=10;let gpsWin=null,gpsTimer=null,gpsTick=null;
+function gpsLiveTxt(){const live=$("#gpsLive");if(!live||!gpsBest)return;
+  live.textContent=gpsWin?`Promediando… ${Math.max(0,Math.ceil(GPS_SEG-(Date.now()-gpsWin.t0)/1000))} s · ${gpsWin.pts.length} lectura${gpsWin.pts.length===1?"":"s"}`:`Buscando señal… mejor precisión ± ${Math.round(gpsBest.acc)} m (empieza a promediar al bajar de ± 4 m)`}
+function gpsMean(){const P=gpsWin&&gpsWin.pts.length?gpsWin.pts:null;if(!P)return null;
+  let sw=0,la=0,lo=0,al=0,na=0,ac=0;P.forEach(p=>{const w=1/Math.max(p.acc,0.5)**2;sw+=w;la+=w*p.lat;lo+=w*p.lon;ac+=p.acc;if(p.alt!=null){al+=p.alt;na++}});
+  return{lat:la/sw,lon:lo/sw,acc:ac/P.length,alt:na?al/na:null,n:P.length}}
+function stopGps(){clearTimeout(gpsTimer);clearInterval(gpsTick);gpsTimer=gpsTick=null;if(gpsWatch!=null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null}}
 function fixGps(){
   if(!gpsBest){toast("Aún no hay lectura. Espera unos segundos.");return}
+  const m=gpsMean(),g=m||gpsBest;gpsWin=null;
   stopGps();
-  const u=toUTM30(gpsBest.lat,gpsBest.lon);
-  editing.pos={x:u.x,y:u.y,lat:gpsBest.lat,lon:gpsBest.lon,acc:gpsBest.acc,alt:gpsBest.alt,fuente:"gps",fecha:new Date().toISOString()};
-  rerenderKeep();toast(`Posición fijada (± ${Math.round(gpsBest.acc)} m)`);
+  const u=toUTM30(g.lat,g.lon);
+  editing.pos={x:u.x,y:u.y,lat:g.lat,lon:g.lon,acc:g.acc,alt:g.alt,fuente:"gps",n:m?m.n:1,fecha:new Date().toISOString()};
+  rerenderKeep();toast(m?`Posición fijada: media de ${m.n} lecturas (± ${Math.round(g.acc)} m)`:`Posición fijada (± ${Math.round(g.acc)} m)`);
 }
 
 // ---- Fotos: se reducen a 1600 px de lado mayor para ahorrar espacio ----
