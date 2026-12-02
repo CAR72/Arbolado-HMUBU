@@ -327,7 +327,7 @@ details.zone[open] summary::after{content:"▴"}
 <input id="galIn" class="camin" type="file" accept="image/*" multiple aria-label="Elegir fotos">
 <div id="toast" class="toast" hidden></div>
 <div id="viewer" class="viewer" hidden><img id="viewerImg" alt=""></div>
-<input id="zipIn" class="camin" type="file" aria-label="Importar ZIP">
+<input id="zipIn" class="camin" type="file" accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream" aria-label="Importar ZIP">
 <div id="report" hidden></div>
 <div id="gloss" class="gloss" hidden><p></p><button class="btn ghost" type="button">Cerrar</button></div>
 
@@ -535,7 +535,7 @@ const fmtM=v=>v==null||v===""?"":Number(v).toLocaleString("es-ES",{minimumFracti
 const info=g=>g?`<button type="button" class="info" data-g="${g}" aria-label="Qué significa">i</button>`:"";
 function showGloss(g){const b=$("#gloss");b.querySelector("p").textContent=GLOSS[g]||"";b.hidden=false}
 
-const APP_VER="3.12";
+const APP_VER="3.13";
 let rapidoAsk=false,mapOpen=false,lmap=null,mapLayer="pnoa";
 const PUNTO="#e3261b";
 function closeMap(){mapOpen=false;if(lmap){lmap.remove();lmap=null}}
