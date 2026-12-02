@@ -54,6 +54,11 @@ header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:1
 .banner{font-size:13px;padding:8px 12px;border-radius:4px;background:var(--tag-soft);color:var(--ink)}
 .dist{display:flex;height:10px;border-radius:2px;overflow:hidden;background:var(--line)}
 .dist span{display:block}
+.mapwrap{display:flex;flex-direction:column;gap:8px}
+#lmap{height:calc(100dvh - 210px);min-height:340px;border:1px solid var(--line);border-radius:6px;background:#d9d7cf}
+.mlab{background:rgba(255,255,255,.88);border:0;box-shadow:none;padding:0 3px;font:600 11px "Barlow",sans-serif;color:#1d1f19}
+.mlab::before{display:none}
+.lowz .mlab{display:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
 .legend b{font-family:var(--f-mono);font-weight:500}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
@@ -144,6 +149,9 @@ th{font-family:var(--f-mono);font-weight:500;font-size:11px;color:var(--muted);t
 .tmap .north{position:absolute;top:5px;right:6px;font:700 9pt "Barlow Condensed",sans-serif;background:rgba(255,255,255,.85);border-radius:2px;padding:0 4px}
 .tmap .sbar{position:absolute;left:6px;bottom:5px;box-sizing:content-box;background:rgba(255,255,255,.85);padding:1px 4px 2px;font:500 7pt "IBM Plex Mono",monospace;border-radius:2px}
 .tmap .sbar i{display:block;height:4px;border:1.5px solid #000;border-top:0;margin-top:1px}
+.tmap .pdot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px #000}
+.tmap .pdot b{position:absolute;left:12px;top:-4px;font:700 8pt "Barlow Condensed",sans-serif;color:#000;background:rgba(255,255,255,.85);padding:0 2px;border-radius:2px;white-space:nowrap}
+.plano .ffoot{margin-top:auto}
 .tmap .nomap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:9pt;color:#555}
 .fphotos{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:6px}
 .fphotos figure{margin:0}
@@ -227,6 +235,58 @@ details.zone[open] summary::after{content:"▴"}
 .fhead .pg{font:500 7pt "IBM Plex Mono",monospace;color:#666;margin-top:3px}
 .fcls{display:inline-block;font:700 11pt "Barlow Condensed",sans-serif;padding:2px 8px;border-radius:2px;vertical-align:top}
 .fgrid.f3{grid-template-columns:repeat(3,1fr)}
+/* ===== Fichas · diseño v3.6 ===== */
+.ficha{--fg:#22261d;--g1:#24391c;--g2:#3d5a2c;--g3:#eef2e8;--g4:#cfd9c4;--mut:#6b7062;font:9pt/1.33 "Barlow",Roboto,sans-serif;color:var(--fg);gap:6px;padding:0 12mm 9mm}
+.ficha>*{flex-shrink:0}
+.ficha .fhead{margin:0 -12mm 2px;padding:5.5mm 12mm 4mm;background:var(--g1);color:#fff;border:0;align-items:center;position:relative}
+.ficha .fhead::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:linear-gradient(90deg,#8fb86e,#c9d96f 60%,#e8d27a)}
+.fhead .ent{color:#b9cfa6;font-size:7.2pt;letter-spacing:.12em}
+.ficha h2{font:700 21pt/1 "Barlow Condensed",sans-serif;color:#fff;margin-top:3px}
+.ficha h2 i{font-style:italic}
+.fhead .vulgar{font:600 11pt "Barlow Condensed",sans-serif;color:#d8e6c8;letter-spacing:.02em;margin-top:2px}
+.fhead .idbox{display:flex;align-items:stretch;gap:6px}
+.fhead .fcode{background:#fff;color:var(--g1);font:500 19pt/1 "IBM Plex Mono",monospace;padding:7px 11px;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fhead .fcode small{font:500 6pt "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--mut);margin-bottom:3px}
+.fhead .fcls{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;padding:5px 8px;border-radius:5px;font:700 22pt/1 "Barlow Condensed",sans-serif}
+.fhead .fcls small{font:500 6pt "IBM Plex Mono",monospace;letter-spacing:.1em;margin-bottom:2px;opacity:.8}
+.fhead .fcls.sug{background:transparent!important;color:#fff!important;outline:1.5px dashed #fff;outline-offset:-1.5px}
+.fhead .pg{color:#b9cfa6;text-align:right;margin-top:5px;font-size:6.5pt;letter-spacing:.1em}
+.fkpi{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:3px;border:1px solid var(--g4);border-radius:6px;overflow:hidden;background:var(--g3)}
+.fkpi div{padding:5px 8px 6px;border-left:1px solid var(--g4);min-width:0}
+.fkpi div:first-child{border-left:0}
+.fkpi em{font-style:normal}.fk-red{color:#b42318}.fk-amb{color:#a35a00}.fk-yel{color:#7a6a00}.fk-grn{color:#2f6b2a}
+.fkpi b{display:block;font:500 6.3pt "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.fkpi span{display:block;font:700 13pt/1.1 "Barlow Condensed",sans-serif;color:var(--g1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fkpi span small{font:600 8.5pt "Barlow Condensed",sans-serif;color:var(--mut);margin-left:1px}
+.ficha h3{display:flex;align-items:center;gap:7px;font:700 10.5pt "Barlow Condensed",sans-serif;letter-spacing:.07em;color:var(--g2);border:0;padding:0;margin-top:3px}
+.ficha h3::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--g2);flex:none}
+.ficha h3::after{content:"";flex:1;height:1px;background:var(--g4)}
+.ficha .fgrid{gap:5px 14px;background:#fff}
+.ficha .fgrid b{font-size:6.3pt;letter-spacing:.08em;color:var(--mut)}
+.ficha .tmap{border:0;border-radius:6px;aspect-ratio:2/1;box-shadow:0 0 0 1px var(--g4)}
+.ficha .tmap .pin{width:16px;height:16px;margin:-8px 0 0 -8px;background:#e3261b;border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 0 0 7px rgba(227,38,27,.22)}
+.ficha .fmap figcaption{font-size:7.5pt;color:var(--mut)}
+.ficha .fmap figcaption a{color:var(--g2);font-weight:600}
+.ficha .ftable{font-size:8.3pt;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--g4)}
+.ficha .ftable th{background:var(--g3);color:var(--g2);border-bottom:1px solid var(--g4);padding:4px 6px;font-size:6.5pt;letter-spacing:.06em}
+.ficha .ftable td{padding:4px 6px;border-bottom:1px solid #e7eadf}
+.ficha .ftable tr:last-child td{border-bottom:0}
+.ficha .gr{color:var(--mut)}
+.lofp{display:inline-block;font:600 8pt "Barlow Condensed",sans-serif;letter-spacing:.03em;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.lofp.l0{background:#e0eedb;color:#2f6b2a}.lofp.l1{background:#f4efc8;color:#6a5c00}.lofp.l2{background:#fbecd2;color:#8a4b00}.lofp.l3{background:#fbe4e1;color:#b42318}
+.ficha .fclase{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:6px;background:var(--g3);border-left:5px solid var(--cc,#8a8a8a)}
+.ficha .fclase .big{width:40px;height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:700 24pt "Barlow Condensed",sans-serif;flex:none}
+.ficha .fconc{padding:8px 10px;border-radius:6px;background:var(--g3);gap:4px 14px}
+.ficha .fconc>span:nth-child(odd){font:500 6.5pt "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);padding-top:2px}
+.ficha .fphotos{gap:6px}
+.ficha .fphotos img{border:0;border-radius:5px}
+.ficha .fphotos figcaption{margin-top:1px;color:var(--mut)}
+.ficha .firma{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:10px}
+.ficha .firma div{border-top:1px solid var(--fg);padding-top:3px;font-size:8pt;color:var(--mut);min-height:12mm}
+.ficha .ffoot{margin:auto -12mm -9mm;padding:2.5mm 12mm;background:var(--g3);border-top:1px solid var(--g4);color:var(--mut);font-size:6.8pt}
+.ficha .fchip{font-size:7.8pt}
+@media print{.ficha{padding:0 12mm 9mm!important}.fkpi{grid-template-columns:repeat(6,1fr)}}
+@media (max-width:600px){.fkpi{grid-template-columns:repeat(3,1fr)}.fkpi div:nth-child(4){border-left:0}}
 .gr{color:#555}
 .fclase{display:flex;gap:12px;align-items:center;font-size:9.5pt}
 .fclase .big{font:700 26pt/1 "Barlow Condensed",sans-serif;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:4px;flex:none}
@@ -235,6 +295,8 @@ details.zone[open] summary::after{content:"▴"}
 @media print{.fgrid.f3{grid-template-columns:repeat(3,1fr)}.gloss{display:none!important}}
 @media (max-width:600px){.fgrid.f3{grid-template-columns:1fr 1fr}}
 </style>
+<link rel="stylesheet" href="lib/leaflet.css">
+<script src="lib/leaflet.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -282,19 +344,29 @@ const POFHINT=["más de 1 de cada 10 en el año","entre 1/10 y 1/100","entre 1/1
 const DEFECTOS=["Pudrición","Cavidad","Cuerpos fructíferos","Corteza incluida","Grieta / fisura","Rama muerta","Inclinación","Daño radical","Desgarro","Tocón / chupones","Seco total","Copa desequilibrada"];
 const VOSL=2400000;
 const mid=(a,b)=>(a+b)/2;
-const sizeApplies=p=>p.tipo!=="bienes";
-const nT=p=>Math.max(1,parseInt(p.n)||1);
+// Varias dianas por parte (peatones, vehículos y bienes): cada una se evalúa por separado y manda la de mayor riesgo
+const TK=["peatones","vehiculos","bienes"];
+const isP=p=>p&&p.dg&&!p._sub;
+const sub=(p,k)=>({...p,_sub:1,tipo:k,t:p.dg[k].t,n:p.dg[k].n});
+const targets=p=>isP(p)?TK.filter(k=>p.dg[k]&&p.dg[k].t):[];
+function subs(p){return targets(p).map(k=>sub(p,k))}
+function dom(p){const L=subs(p);if(!L.length)return sub(p,p.tipo||"peatones");return L.map(x=>({x,r:riskOf(x)})).sort((a,c)=>(c.r??-1)-(a.r??-1))[0].x}
+const sizeApplies=p=>isP(p)?(targets(p).length?targets(p).some(k=>k!=="bienes"):p.tipo!=="bienes"):p.tipo!=="bienes";
+const nT=p=>isP(p)?nT(dom(p)):Math.max(1,parseInt(p.n)||1);
 function roundR(r){if(r==null)return r;const x=1/r,m=Math.pow(10,Math.floor(Math.log10(x))),X=Math.round(x/m)*m;return X>1e6?r:1/X}
 function baseRisk(p){
+  if(isP(p))return baseRisk(dom(p));
   if(!p||!p.t||!p.f||(sizeApplies(p)&&!p.s))return null;
   const t=mid(...P10[p.t-1]), s=sizeApplies(p)?mid(SIZE[p.s-1].lo,SIZE[p.s-1].hi):1, f=mid(...P10[p.f-1]);
   return roundR(Math.min(1,t*s*f));
 }
-function partRisk(p){const b=baseRisk(p);return b==null?null:Math.min(1,b*nT(p))}
+function riskOf(p){const b=baseRisk(p);return b==null?null:Math.min(1,b*nT(p))}
+function partRisk(p){if(!isP(p))return riskOf(p);return subs(p).reduce((m,x)=>{const r=riskOf(x);return r==null?m:(m==null?r:Math.max(m,r))},null)}
 const grp=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,".");
 function fmtRisk(r){if(r==null)return "—";const x=Math.round(1/r);return x>1e6?"<1/1.000.000":"1/"+grp(x)}
-function fmtPart(p){const b=baseRisk(p);if(b==null)return "—";if(nT(p)===1||1/b>1e6)return fmtRisk(partRisk(p));return `1(${nT(p)}T)/${fmtRisk(b).slice(2)}`}
-const notation=p=>`T${p.t||"?"} · ${sizeApplies(p)?"S"+(p.s||"?"):"P"} · F${p.f||"?"}${nT(p)>1?` · ${nT(p)}T`:""}`;
+function fmtPart(p){if(isP(p))return fmtPart(dom(p));const b=baseRisk(p);if(b==null)return "—";if(nT(p)===1||1/b>1e6)return fmtRisk(partRisk(p));return `1(${nT(p)}T)/${fmtRisk(b).slice(2)}`}
+const notation=p=>isP(p)?notation(dom(p)):`T${p.t||"?"} · ${sizeApplies(p)?"S"+(p.s||"?"):"P"} · F${p.f||"?"}${nT(p)>1?` · ${nT(p)}T`:""}`;
+function dianasTxt(p){return subs(p).map(x=>`${TARGET[x.tipo].label} T${x.t}${nT(x)>1?" ("+nT(x)+"T)":""}: ${fmtRisk(riskOf(x))}`).join(" · ")}
 function band(r){
   if(r==null)return{k:"none",t:"Sin evaluar",a:"Completa diana, tamaño y probabilidad de fallo."};
   if(r>=1e-3)return{k:"red",t:"Inaceptable",a:"No se tolera en circunstancias habituales. Controlar el riesgo; si se impone a terceros, analizarlo también."};
@@ -406,13 +478,16 @@ const num=v=>{const x=parseFloat(String(v??"").replace(",","."));return isNaN(x)
 function migrate(t){
   t.v=t.v||{};t.pruebas=t.pruebas||[];t.acts=t.acts||[];t.partes=t.partes||[];
   if(t.rapido==null)t.rapido=false;if(t.clase==null)t.clase="";if(t.prio==null)t.prio="";
-  t.partes.forEach(p=>{["zona","modo","lof","mit"].forEach(k=>{if(p[k]==null)p[k]=""});if(p.fres==null)p.fres=0;if(p.sres==null)p.sres=0;if(!p.tipo)p.tipo="peatones";if(!p.defectos)p.defectos=[];if(p.coste==null)p.coste=""});
+  t.partes.forEach(p=>{["zona","modo","lof","mit"].forEach(k=>{if(p[k]==null)p[k]=""});if(p.fres==null)p.fres=0;if(p.sres==null)p.sres=0;if(!p.tipo)p.tipo="peatones";
+    if(!p.dg){p.dg={};TK.forEach(k=>p.dg[k]={t:0,n:1});if(p.t)p.dg[p.tipo]={t:+p.t,n:Math.max(1,parseInt(p.n)||1)}}if(!p.defectos)p.defectos=[];if(p.coste==null)p.coste=""});
   if(t.costeMit&&t.partes.length){const w=worstPart(t);if(w&&w.p&&!w.p.coste){w.p.coste=t.costeMit;t.costeMit=""}}
   return t;
 }
-const newTree=()=>migrate({id:uid(),codigo:"",especie:"",emplazamiento:"",dap:"",altura:"",fecha:today(),evaluador:(()=>{try{return localStorage.getItem("qtra-evaluador")||""}catch(e){return ""}})(),
+function nextCode(){let best=null;arboles.forEach(t=>{const m=String(t.codigo||"").trim().match(/^(.*?)(\d+)$/);if(m){const n=+m[2];if(!best||n>best.n)best={p:m[1],n,w:m[2].length}}});
+  if(!best)return "001";return best.p+String(best.n+1).padStart(best.p?best.w:Math.max(best.w,3),"0")}
+const newTree=()=>migrate({id:uid(),codigo:nextCode(),especie:"",emplazamiento:"",dap:"",altura:"",fecha:today(),evaluador:(()=>{try{return localStorage.getItem("qtra-evaluador")||""}catch(e){return ""}})(),
   accion:"",revision:"",notas:"",costeMit:"",pos:null,v:{hora:new Date().toTimeString().slice(0,5)},pruebas:[{}],partes:[]});
-const newPart=()=>({nombre:"",zona:"",modo:"",lof:"",diam:"",tipo:"peatones",t:0,n:1,s:0,f:0,mit:"",coste:"",fres:0,sres:0,defectos:[],obs:""});
+const newPart=()=>({dg:{peatones:{t:0,n:1},vehiculos:{t:0,n:1},bienes:{t:0,n:1}},nombre:"",zona:"",modo:"",lof:"",diam:"",tipo:"peatones",t:0,n:1,s:0,f:0,mit:"",coste:"",fres:0,sres:0,defectos:[],obs:""});
 function hdOf(t){const d=num(t.dap),h=num(t.altura);return d&&h?h/(d/100):null}
 function trMin(t){let m=null;(t.pruebas||[]).forEach(p=>{const R=num(p.R),x=num(p.t);if(R&&x!=null){const v=x/R;if(m==null||v<m)m=v}});return m}
 function lofs(t){const out=[];ZONES.forEach(z=>{if(t.v[z.id+"_lof"])out.push(t.v[z.id+"_lof"])});(t.partes||[]).forEach(p=>{if(p.lof)out.push(p.lof)});return out}
@@ -458,16 +533,44 @@ const fmtM=v=>v==null||v===""?"":Number(v).toLocaleString("es-ES",{minimumFracti
 const info=g=>g?`<button type="button" class="info" data-g="${g}" aria-label="Qué significa">i</button>`:"";
 function showGloss(g){const b=$("#gloss");b.querySelector("p").textContent=GLOSS[g]||"";b.hidden=false}
 
-let rapidoAsk=false;
+let rapidoAsk=false,mapOpen=false,lmap=null,mapLayer="pnoa";
+const PUNTO="#e3261b";
+function closeMap(){mapOpen=false;if(lmap){lmap.remove();lmap=null}}
+function renderMap(){
+  const pts=arboles.map(t=>({t,ll:latlonOf(t.pos),c:claseDe(t)})).filter(x=>x.ll),sin=arboles.length-pts.length;
+  $("#view").innerHTML=`<div class="sheet mapwrap">
+    <div class="row" style="justify-content:space-between"><div class="seg">${["pnoa","base"].map(k=>`<button type="button" class="bLay" data-k="${k}" aria-pressed="${mapLayer===k}">${k==="pnoa"?"Ortofoto":"Mapa IGN"}</button>`).join("")}</div>
+      <button type="button" class="btn ghost" id="bMapGps">📍 Mi posición</button></div>
+    <div id="lmap"></div>
+    <div class="sub">${pts.length} árbol${pts.length===1?"":"es"} en el mapa${sin?` · ${sin} sin coordenadas`:""}. Toca un punto para abrir el árbol. El mapa necesita cobertura.</div></div>`;
+  if(typeof L==="undefined"){$("#lmap").innerHTML=`<div class="empty">No se pudo cargar el mapa.</div>`;return}
+  lmap=L.map("lmap",{maxZoom:21,zoomControl:true,attributionControl:true});
+  const lay={pnoa:L.tileLayer(BASEMAPS.pnoa.url("{z}","{x}","{y}"),{maxNativeZoom:19,maxZoom:21,attribution:"PNOA © IGN"}),
+             base:L.tileLayer(BASEMAPS.base.url("{z}","{x}","{y}"),{maxNativeZoom:19,maxZoom:21,attribution:"© IGN"})};
+  lay[mapLayer].addTo(lmap);
+  document.querySelectorAll(".bLay").forEach(b=>b.onclick=()=>{lmap.removeLayer(lay[mapLayer]);mapLayer=b.dataset.k;lay[mapLayer].addTo(lmap);document.querySelectorAll(".bLay").forEach(x=>x.setAttribute("aria-pressed",x.dataset.k===mapLayer))});
+  const g=[];
+  pts.forEach(({t,ll,c})=>{const m=L.circleMarker([ll.lat,ll.lon],{radius:8,color:"#fff",weight:2,fillColor:PUNTO,fillOpacity:1})
+    .bindTooltip(esc(t.codigo||"—"),{permanent:true,direction:"right",offset:[7,0],className:"mlab"}).addTo(lmap);
+    m.on("click",()=>openTree(t.id));g.push([ll.lat,ll.lon])});
+  if(g.length)lmap.fitBounds(g,{padding:[30,30],maxZoom:19});else lmap.setView([42.343,-3.697],14);
+  const lz=()=>$("#lmap").classList.toggle("lowz",lmap.getZoom()<17);lmap.on("zoomend",lz);lz();
+  let me=null;$("#bMapGps").onclick=()=>{lmap.locate({setView:true,maxZoom:19,enableHighAccuracy:true})};
+  lmap.on("locationfound",e=>{if(me)lmap.removeLayer(me);me=L.circle(e.latlng,{radius:Math.max(e.accuracy,2),color:"#1a73e8",weight:2,fillOpacity:.15}).addTo(lmap)});
+  lmap.on("locationerror",()=>toast("No se pudo obtener tu posición"));
+}
 function render(){
   $("#topActions").innerHTML=editing
     ?`<button class="btn ghost" id="bBack">← Volver</button><button class="btn ghost" id="bFicha">Ficha</button><button class="btn primary" id="bSave">Guardar</button>`
-    :`${installEvt?`<button class="btn ghost" id="bInstall">Instalar app</button>`:""}<button class="btn ghost" id="bImp">Importar</button><button class="btn ghost" id="bZip">Exportar</button>${arboles.length?`<button class="btn ghost" id="bFichas">Fichas</button>`:""}<button class="btn primary" id="bNew">+ Nuevo árbol</button>`;
-  $("#hTitle").textContent=editing?(editing.codigo||"Árbol sin código"):"Inventario de arbolado";
-  editing?renderEditor():renderList();
+    :mapOpen?`<button class="btn ghost" id="bMapBack">← Lista</button>`
+    :`${installEvt?`<button class="btn ghost" id="bInstall">Instalar app</button>`:""}${arboles.length?`<button class="btn ghost" id="bMap">Mapa</button>`:""}<button class="btn ghost" id="bImp">Importar</button><button class="btn ghost" id="bZip">Exportar</button>${arboles.length?`<button class="btn ghost" id="bFichas">Fichas</button>`:""}<button class="btn primary" id="bNew">+ Nuevo árbol</button>`;
+  $("#hTitle").textContent=editing?(editing.codigo||"Árbol sin código"):mapOpen?"Mapa de árboles":"Inventario de arbolado";
+  editing?renderEditor():mapOpen?renderMap():renderList();
   bindTop();
 }
 function bindTop(){
+  $("#bMap")&&($("#bMap").onclick=()=>{mapOpen=true;render();scrollTo(0,0)});
+  $("#bMapBack")&&($("#bMapBack").onclick=()=>{closeMap();render()});
   $("#bNew")&&($("#bNew").onclick=()=>{editing=newTree();editingFotos=[];confirmDel=false;rapidoAsk=false;tab="datos";openZ.clear();render();scrollTo(0,0)});
   $("#bBack")&&($("#bBack").onclick=async()=>{stopGps();editing=null;freeURLs();await loadAll();render()});
   $("#bSave")&&($("#bSave").onclick=saveEditing);
@@ -482,10 +585,11 @@ async function saveEditing(){
   stopGps();
   const t=editing,falta=[];
   if(!t.revision){const c=claseDe(t);if(c&&CLASES[c].m&&t.fecha)t.revision=addMonths(t.fecha,CLASES[c].m)}
+  if(arboles.some(x=>x.id!==t.id&&String(x.codigo).trim()===t.codigo.trim()))falta.push("⚠ código "+t.codigo+" repetido");
   if(!t.pos)falta.push("GPS");
   if(!editingFotos.length)falta.push("fotos");
   if(!t.rapido){const nz=ZONES.filter(z=>!zonaOk(t,z.id)).map(z=>z.t.split(" ")[0].toLowerCase());if(nz.length)falta.push("zonas sin revisar ("+nz.join(", ")+")");
-    const inc=t.partes.filter(p=>!p.t||!p.f||(sizeApplies(p)&&!p.s)).length;if(inc)falta.push(inc+" parte"+(inc>1?"s":"")+" con QTRA incompleto")}
+    const inc=t.partes.filter(p=>!targets(p).length||!p.f||(sizeApplies(p)&&!p.s)).length;if(inc)falta.push(inc+" parte"+(inc>1?"s":"")+" con QTRA incompleto")}
   if(!t.clase)falta.push("clase sin confirmar");
   try{editing.actualizado=new Date().toISOString();try{localStorage.setItem("qtra-evaluador",editing.evaluador||"")}catch(e){}
     await tx("arboles","readwrite",s=>s.put(JSON.parse(JSON.stringify(editing))));
@@ -523,8 +627,9 @@ function renderList(){
   h+=`</div></div>`;
   $("#view").innerHTML=h;
   $("#q").oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;renderList();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
-  document.querySelectorAll(".tree").forEach(el=>el.onclick=async()=>{const t=arboles.find(x=>x.id===el.dataset.id);editing=migrate(JSON.parse(JSON.stringify(t)));editingFotos=await fotosDe(t.id);confirmDel=false;rapidoAsk=false;tab="datos";openZ.clear();render();scrollTo(0,0)});
+  document.querySelectorAll(".tree").forEach(el=>el.onclick=()=>openTree(el.dataset.id));
 }
+async function openTree(id){const t=arboles.find(x=>x.id===id);if(!t)return;closeMap();editing=migrate(JSON.parse(JSON.stringify(t)));editingFotos=await fotosDe(t.id);confirmDel=false;rapidoAsk=false;tab="datos";openZ.clear();render();scrollTo(0,0)}
 
 function optList(name,arr,sel){return `<div class="opts" role="radiogroup">${arr.map((o,i)=>`<label class="opt"><input type="radio" name="${name}" value="${i+1}" ${sel===i+1?"checked":""}><span class="n">${i+1}</span><span>${o.d}</span><span class="p">${o.p}</span></label>`).join("")}</div>`}
 function accClass(a){return a==null?"b-none":a<=5?"b-grn":a<=15?"b-yel":"b-amb"}
@@ -695,13 +800,15 @@ function qtraHtml(){
     h+=`<section class="card" data-part="${i}">
       <div><div class="eyebrow">Parte ${i+1}${p.zona?" · "+esc(p.zona):""}</div><h3 style="font-size:19px">${esc(p.nombre||"Parte sin nombre")}</h3>
         <div class="sub">${[p.modo&&esc(p.modo),p.diam&&esc(p.diam)+" mm",p.lof&&"ISA: "+p.lof].filter(Boolean).join(" · ")}</div></div>
-      <div class="step"><div class="lbl"><h3>1 · Diana</h3><span class="sub">Probabilidad de ocupación</span></div>
-        <div class="seg">${Object.keys(TARGET).map(k=>`<button type="button" class="bTipo" data-k="${k}" aria-pressed="${p.tipo===k}">${TARGET[k].label}</button>`).join("")}</div>
-        ${optList("t"+i,TARGET[p.tipo].desc.map((d,j)=>({d,p:TPROB[j]})),p.t)}
-        <label class="f" style="max-width:240px">Nº de dianas simultáneas (nT)<input class="pf" data-k="n" type="number" min="1" step="1" value="${esc(p.n)}"></label>
+      <div class="step"><div class="lbl"><h3>1 · Dianas</h3><span class="sub">Evalúa cada tipo expuesto; manda el de mayor riesgo</span></div>
+        <div class="seg">${TK.map(k=>`<button type="button" class="bTipo" data-k="${k}" aria-pressed="${p.tipo===k}">${TARGET[k].label}${p.dg[k].t?` · ${p.dg[k].t} ✓`:""}</button>`).join("")}</div>
+        ${optList("t"+i,TARGET[p.tipo].desc.map((d,j)=>({d,p:TPROB[j]})),p.dg[p.tipo].t)}
+        <div class="row"><label class="f" style="max-width:240px">Nº de dianas simultáneas (nT)<input class="pf" data-k="n" type="number" min="1" step="1" value="${esc(p.dg[p.tipo].n)}"></label>
+        ${p.dg[p.tipo].t?`<button type="button" class="btn ghost bTipoDel">Quitar ${TARGET[p.tipo].label.toLowerCase()}</button>`:""}</div>
+        ${targets(p).length>1?`<div class="sub">${dianasTxt(p)}</div>`:""}
       </div>
       <div class="step"><div class="lbl"><h3>2 · Tamaño de la parte</h3><span class="sub">${sizeApplies(p)?(sd>0?`${esc(p.diam)} mm → rango ${sd}`:"Diámetro en el punto de fallo"):""}</span></div>
-        ${!sizeApplies(p)?`<div class="banner">Diana de bienes: el tamaño no se aplica (P).</div>`:`
+        ${!sizeApplies(p)?`<div class="banner">Diana de bienes: el tamaño no se aplica (P).</div>`:`${targets(p).includes("bienes")?`<div class="sub">Para la diana de bienes el tamaño no se aplica (P).</div>`:""}
         ${sd===-1?`<div class="banner">Menos de 25 mm: por debajo del menor rango de tamaño de QTRA.</div>`:""}
         ${optList("s"+i,SIZE.map(o=>({d:o.d,p:o.p})),p.s)}`}
       </div>
@@ -806,11 +913,12 @@ function bindEditor(){
   // QTRA
   V.querySelectorAll("[data-part]").forEach(sec=>{const i=+sec.dataset.part,p=t.partes[i];
     sec.querySelectorAll(".pf").forEach(el=>{const k=el.dataset.k;
-      if(k==="n")el.onchange=e=>{p.n=nT({n:e.target.value});rerenderKeep()};else el.oninput=e=>{p[k]=e.target.value};
+      if(k==="n")el.onchange=e=>{p.dg[p.tipo].n=nT({n:e.target.value});rerenderKeep()};else el.oninput=e=>{p[k]=e.target.value};
       if(k==="coste")el.onchange=()=>rerenderKeep()});
     sec.querySelectorAll(".pfs").forEach(el=>el.onchange=()=>{p[el.dataset.k]=+el.value;rerenderKeep()});
-    sec.querySelectorAll(".bTipo").forEach(b=>b.onclick=()=>{p.tipo=b.dataset.k;p.t=0;rerenderKeep()});
-    ["t","s","f"].forEach(k=>sec.querySelectorAll(`input[name="${k}${i}"]`).forEach(r=>r.onchange=()=>{p[k]=+r.value;rerenderKeep()}));
+    sec.querySelectorAll(".bTipo").forEach(b=>b.onclick=()=>{p.tipo=b.dataset.k;rerenderKeep()});
+    sec.querySelectorAll(".bTipoDel").forEach(b=>b.onclick=()=>{p.dg[p.tipo]={t:0,n:1};rerenderKeep()});
+    ["t","s","f"].forEach(k=>sec.querySelectorAll(`input[name="${k}${i}"]`).forEach(r=>r.onchange=()=>{if(k==="t")p.dg[p.tipo].t=+r.value;else p[k]=+r.value;rerenderKeep()}));
   });
   $("#bSave2").onclick=saveEditing;
   $("#bDel")&&($("#bDel").onclick=()=>{confirmDel=true;rerenderKeep()});
@@ -893,7 +1001,7 @@ $("#galIn").onchange=e=>addFotos([...e.target.files]);
 function csvText(fotosPor){
   const head=["codigo","especie","emplazamiento","fecha","evaluador","x_etrs89_utm30","y_etrs89_utm30","precision_m","perimetro_cm","dap_cm","altura_m","hd","edad","estructura","estado_general","vigor","transparencia","modo_rapido",
     "def_copa","lof_copa","def_tronco","lof_tronco","def_raiz","lof_raiz","inclinacion_g","tR_min","eval_avanzada","clase","clase_sugerida",
-    "parte","parte_zona","modo_fallo","lof_parte","diana_tipo","diana_rango","n_dianas","diam_parte_mm","tamano_rango","pof_rango","notacion","riesgo","riesgo_equivalente","categoria","medida","riesgo_residual","coste_medida_eur","beneficio_medida_eur",
+    "parte","parte_zona","modo_fallo","lof_parte","dianas","diana_tipo","diana_rango","n_dianas","diam_parte_mm","tamano_rango","pof_rango","notacion","riesgo","riesgo_equivalente","categoria","medida","riesgo_residual","coste_medida_eur","beneficio_medida_eur",
     "actuacion","prioridad","revision","notas","fotos"];
   const q=v=>{v=String(v??"");return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const n2=v=>v==null||v===""?"":String(v).replace(".",",");
@@ -905,7 +1013,7 @@ function csvText(fotosPor){
     const tail=[[...t.acts,t.accion].filter(Boolean).join(" · "),t.prio,t.revision,t.notas,(fotosPor[t.id]||[]).join(", ")];
     const ps=t.rapido||!t.partes.length?[null]:t.partes;
     ps.forEach(p=>{const mid_=p?(()=>{const r=partRisk(p),rr=p.fres?partRisk({...p,s:p.sres||p.s,f:p.fres}):null;
-        return [p.nombre,p.zona,p.modo,p.lof,TARGET[p.tipo]?.label,p.t||"",nT(p),p.diam,sizeApplies(p)?(p.s||""):"P",p.f||"",notation(p),fmtPart(p),fmtRisk(r),band(r).t,p.mit,rr!=null?fmtRisk(rr):"",n2(p.coste),(b=>b==null?"":Math.round(b))(partBenefit(p))]})():Array(18).fill("");
+        const d=dom(p);return [p.nombre,p.zona,p.modo,p.lof,dianasTxt(p),targets(p).length?TARGET[d.tipo].label:"",d.t||"",nT(p),p.diam,sizeApplies(p)?(p.s||""):"P",p.f||"",notation(p),fmtPart(p),fmtRisk(r),band(r).t,p.mit,rr!=null?fmtRisk(rr):"",n2(p.coste),(b=>b==null?"":Math.round(b))(partBenefit(p))]})():Array(19).fill("");
       rows.push([...base,...mid_,...tail].map(q).join(";"))})});
   return "﻿"+rows.join("\r\n");
 }
@@ -988,6 +1096,27 @@ function tileMap(ll,layer,z,W=400,H=300){
   return `<div class="tmap">${imgs}<span class="pin"></span><span class="north">N ↑</span><span class="sbar" style="width:${wpct.toFixed(2)}%">${m>=1000?m/1000+" km":m+" m"}<i></i></span></div>`;
 }
 
+// ===================== Plano general (primera hoja del lote de fichas) =====================
+function planHtml(list,ent){
+  const pts=list.map(t=>({t:visible(t),ll:latlonOf(t.pos)})).filter(x=>x.ll),W=900,H=1000;
+  const wp=(ll,z)=>{const n=2**z,lr=ll.lat*Math.PI/180;return{x:(ll.lon+180)/360*n*256,y:(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n*256}};
+  let map=`<div class="tmap" style="aspect-ratio:${W}/${H}!important"><div class="nomap">Ningún árbol tiene coordenadas</div></div>`;
+  if(pts.length){
+    let z=19;for(;z>10;z--){const p=pts.map(x=>wp(x.ll,z)),xs=p.map(q=>q.x),ys=p.map(q=>q.y);if(Math.max(...xs)-Math.min(...xs)<=W*0.86&&Math.max(...ys)-Math.min(...ys)<=H*0.88)break}
+    const p=pts.map(x=>wp(x.ll,z)),xs=p.map(q=>q.x),ys=p.map(q=>q.y),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2;
+    const x0=cx-W/2,y0=cy-H/2;let imgs="";
+    for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+H)/256);ty++)for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+W)/256);tx++)
+      imgs+=`<img src="${BASEMAPS.pnoa.url(z,tx,ty)}" style="left:${((tx*256-x0)/W*100).toFixed(3)}%;top:${((ty*256-y0)/H*100).toFixed(3)}%;width:${(256/W*100).toFixed(3)}%;height:${(256/H*100).toFixed(3)}%" alt="" onerror="this.style.visibility='hidden'">`;
+    const dots=pts.map((x,i)=>{return `<span class="pdot" style="left:${((p[i].x-x0)/W*100).toFixed(3)}%;top:${((p[i].y-y0)/H*100).toFixed(3)}%;--c:${PUNTO}"><b>${esc(x.t.codigo||"—")}</b></span>`}).join("");
+    const lat=pts.reduce((a,x)=>a+x.ll.lat,0)/pts.length,mpp=156543.03392*Math.cos(lat*Math.PI/180)/2**z,target=W*0.22*mpp,steps=[5,10,20,25,50,100,200,250,500,1000,2000,5000];
+    const m=steps.reduce((b,s)=>s<=target?s:b,steps[0]);
+    map=`<div class="tmap" style="aspect-ratio:${W}/${H}!important">${imgs}${dots}<span class="north">N ↑</span><span class="sbar" style="width:${(m/mpp/W*100).toFixed(2)}%">${m>=1000?m/1000+" km":m+" m"}<i></i></span></div>`;
+  }
+  return `<article class="ficha plano"><div class="fhead"><div><div class="ent">${esc(ent||"Evaluación de arbolado · ISA/VTA · QTRA")}</div><h2>Plano de localización</h2><div class="vulgar">${list.length} árboles · ${pts.length} con coordenadas · ETRS89 UTM 30N</div></div></div>
+    ${map}
+    <div class="legend" style="font-size:9pt"><span><i class="dot" style="background:${PUNTO}"></i>Árbol inventariado, con su código</span></div>
+    <div class="ffoot"><span>Ortofoto PNOA · Cartografía: © Instituto Geográfico Nacional (CC BY 4.0)</span><span>${new Date().toLocaleDateString("es-ES")}</span></div></article>`;
+}
 // ===================== Fichas =====================
 let reportFotos={};
 async function openReport(list,fotosEditing){
@@ -999,7 +1128,7 @@ async function openReport(list,fotosEditing){
   r.innerHTML=`<div class="rbar"><button class="btn ghost" id="rBack">← Volver</button><button class="btn primary" id="rPrint">Imprimir / PDF</button>
     <input id="rEnt" placeholder="Cabecera: entidad o proyecto" value="${esc(ent)}" aria-label="Cabecera de la ficha">
     <span class="sub">${list.length} ficha${list.length>1?"s":""} · los mapas necesitan conexión</span></div>
-    <div class="sheets">${list.map(t=>fichaHtml(t,reportFotos[t.id],ent)).join("")}</div>`;
+    <div class="sheets">${list.length>1?planHtml(list,ent):""}${list.map(t=>fichaHtml(t,reportFotos[t.id],ent)).join("")}</div>`;
   document.querySelector(".wrap").hidden=true;r.hidden=false;scrollTo(0,0);
   $("#rBack").onclick=closeReport;
   $("#rPrint").onclick=()=>{try{window.print()}catch(e){toast("Este navegador no permite imprimir desde la app")}};
@@ -1016,20 +1145,22 @@ function fichaHtml(t,fotos,ent){
   const gm=ll?`https://www.google.com/maps?q=${ll.lat.toFixed(6)},${ll.lon.toFixed(6)}`:"";
   const val=x=>x==null||x===""||(Array.isArray(x)&&!x.length)?"—":esc(Array.isArray(x)?x.join(", "):x);
   const fdate=d=>d?new Date(d+"T12:00").toLocaleDateString("es-ES"):"—";
-  const head=(pg,tot)=>`<div class="fhead"><div><div class="ent">${esc(ent||"Evaluación de arbolado · ISA/VTA · QTRA")}</div><h2>${val(t.especie)}</h2>${t.emplazamiento?`<div class="sub" style="color:#555">${esc(t.emplazamiento)}</div>`:""}</div>
-    <div style="text-align:right"><span class="fcode">${val(t.codigo)}</span>${c?` <span class="fcls fc-${CLASES[c].k}"${t.clase?"":' style="background:none;outline:1.5px dashed currentColor"'}>Clase ${c}${t.clase?"":" (sugerida)"}</span>`:""}<div class="pg">Hoja ${pg} de ${tot}</div></div></div>`;
+  const spm=String(t.especie||"").match(/^([^(]+?)\s*\((.+)\)\s*$/),sci=spm?spm[1]:t.especie,vul=spm?spm[2]:"";
+  const head=(pg,tot)=>`<div class="fhead"><div style="min-width:0"><div class="ent">${esc(ent||"Evaluación de arbolado · ISA/VTA · QTRA")}</div><h2>${sci?`<i>${esc(sci)}</i>`:"Especie sin indicar"}</h2>${vul||t.emplazamiento?`<div class="vulgar">${esc([vul,t.emplazamiento].filter(Boolean).join(" · "))}</div>`:""}</div>
+    <div><div class="idbox"><span class="fcode"><small>ÁRBOL</small>${val(t.codigo)}</span>${c?`<span class="fcls fc-${CLASES[c].k}${t.clase?"":" sug"}"><small>${t.clase?"CLASE":"SUGER."}</small>${c}</span>`:""}</div><div class="pg">HOJA ${pg} DE ${tot}</div></div></div>`;
   const foot=`<div class="ffoot"><span>ISA/VTA · QTRA v5.3.9 (nota en español, 2025) · VOSL 2.400.000 €</span><span>Cartografía: © Instituto Geográfico Nacional (CC BY 4.0) · ${new Date().toLocaleDateString("es-ES")}</span></div>`;
   const two=!t.rapido;
   const kv=(l,x)=>`<div><b>${l}</b>${x}</div>`;
   // ---------- Hoja 1: identificación, localización y evaluación ISA/VTA ----------
+  const kpi=(l,x,u)=>`<div><b>${l}</b><span>${x==null||x===""?"—":x}${x!=null&&x!==""&&u?`<small>${u}</small>`:""}</span></div>`;
   let p1=`<article class="ficha">${head(1,two?2:1)}
+    <div class="fkpi">${kpi("DAP",t.dap?esc(t.dap):"","cm")}${kpi("Altura",t.altura?esc(t.altura):"","m")}${kpi("Esbeltez H/D",hd?Math.round(hd):"")}${kpi("Edad",v.edad?esc(v.edad):"")}${kpi("Estado",v.salud?esc(v.salud):"")}${two?kpi("Riesgo QTRA",tr!=null?`<em class="fk-${tb.k}">${fmtRisk(tr)}</em>`:""):kpi("Modo","Rápido")}</div>
     <div class="fgrid">
       ${kv("Fecha y hora",fdate(t.fecha)+(v.hora?" · "+esc(v.hora):""))}${kv("Evaluador/a",val(t.evaluador))}
       ${kv("X ETRS89 UTM 30N",`<span class="mono">${t.pos?fmtM(t.pos.x):"—"}</span>`)}${kv("Y ETRS89 UTM 30N",`<span class="mono">${t.pos?fmtM(t.pos.y):"—"}</span>`)}
-      ${kv("Perímetro / DAP",(v.per?esc(v.per)+" cm / ":"")+(t.dap?esc(t.dap)+" cm":"—"))}${kv("Altura / cruz",(t.altura?esc(t.altura)+" m":"—")+(v.hcruz?" / "+esc(v.hcruz)+" m":""))}
-      ${kv("Copa N-S × E-O",v.cns||v.ceo?`${val(v.cns)} × ${val(v.ceo)} m`:"—")}${kv("Esbeltez H/D",hd?Math.round(hd)+(hd>50?" (esbelto)":""):"—")}
-      ${kv("Edad relativa",val(v.edad))}${kv("Forma / estructura",[v.forma,v.estr].filter(Boolean).join(" · ")||"—")}
-      ${kv("Posición",val(v.dom))}${kv("Precisión GPS",t.pos?(t.pos.acc!=null?"± "+Math.round(t.pos.acc)+" m":"Manual"):"—")}
+      ${kv("Perímetro",v.per?esc(v.per)+" cm":"—")}${kv("Altura de la cruz",v.hcruz?esc(v.hcruz)+" m":"—")}
+      ${kv("Copa N-S × E-O",v.cns||v.ceo?`${val(v.cns)} × ${val(v.ceo)} m`:"—")}${kv("Precisión GPS",t.pos?(t.pos.acc!=null?"± "+Math.round(t.pos.acc)+" m":"Manual"):"—")}
+      ${kv("Forma / estructura",[v.forma,v.estr].filter(Boolean).join(" · ")||"—")}${kv("Posición",val(v.dom))}
     </div>
     <h3>Localización</h3>
     <div class="fmaps">
@@ -1051,14 +1182,14 @@ function fichaHtml(t,fotos,ent){
   if(two){
     p1+=`<h3>Defectos por zona · VTA</h3><table class="ftable"><thead><tr><th style="width:17%">Zona</th><th>Defectos y condiciones</th><th style="width:24%">Crecimiento de respuesta</th><th style="width:13%">Prob. fallo ISA</th></tr></thead><tbody>
       ${ZONES.map(z=>{const d=(v[z.id+"_d"]||[]),ex=z.n.filter(n=>v[n.id]).map(n=>n.l.replace(/ \(.*\)/,"")+": "+esc(v[n.id])+(n.l.match(/\((.*)\)/)?" "+n.l.match(/\((.*)\)/)[1]:"")).concat((z.s||[]).filter(s=>v[s.id]).map(s=>s.l+": "+v[s.id]));
-        return `<tr><td><b>${z.t}</b></td><td>${d.length?esc(d.join(", ")):"<i>sin revisar</i>"}${ex.length?`<br><span class="gr">${ex.join(" · ")}</span>`:""}${v[z.id+"_obs"]?`<br><span class="gr">${esc(v[z.id+"_obs"])}</span>`:""}</td><td>${val(v[z.id+"_r"])}</td><td>${v[z.id+"_lof"]?`<b>${v[z.id+"_lof"]}</b>`:"—"}</td></tr>`}).join("")}
+        return `<tr><td><b>${z.t}</b></td><td>${d.length?esc(d.join(", ")):"<i>sin revisar</i>"}${ex.length?`<br><span class="gr">${ex.join(" · ")}</span>`:""}${v[z.id+"_obs"]?`<br><span class="gr">${esc(v[z.id+"_obs"])}</span>`:""}</td><td>${val(v[z.id+"_r"])}</td><td>${v[z.id+"_lof"]?`<span class="lofp l${LOF.indexOf(v[z.id+"_lof"])}">${v[z.id+"_lof"]}</span>`:"—"}</td></tr>`}).join("")}
       </tbody></table>
       <h3>Confirmación y medición</h3>
       <div class="fgrid f3">${kv("Golpeo con martillo",[v.martillo,v.martloc].filter(Boolean).map(esc).join(" · ")||"—")}${kv("t/R mínimo",trm!=null?`<b${trm<0.32?' style="color:#b42318"':""}>${trm.toFixed(2).replace(".",",")}</b>${trm<0.32?" · por debajo de 0,32":""}`:"—")}${kv("Evaluación avanzada",[v.avanz,v.avanzt].filter(Boolean).map(esc).join(" · ")||"—")}</div>
       ${(t.pruebas||[]).some(p=>p.ins)?`<table class="ftable"><thead><tr><th>Instrumento</th><th>Altura</th><th>Orient.</th><th>R</th><th>t</th><th>t/R</th><th>Resultado</th></tr></thead><tbody>${t.pruebas.filter(p=>p.ins).map(p=>{const R=num(p.R),x=num(p.t),r=R&&x!=null?x/R:null;return `<tr><td>${esc(p.ins)}</td><td>${p.h?esc(p.h)+" cm":"—"}</td><td>${val(p.or)}</td><td>${p.R?esc(p.R)+" cm":"—"}</td><td>${p.t?esc(p.t)+" cm":"—"}</td><td>${r!=null?r.toFixed(2).replace(".",","):"—"}</td><td>${val(p.res)}</td></tr>`}).join("")}</tbody></table>`:""}`;
   }
   p1+=`<h3>Conclusión de la evaluación visual</h3>
-    <div class="fclase">${t.clase?`<span class="big fc-${CLASES[c].k}">${c}</span><div><b>${CLASES[c].n}</b><br>${CLASES[c].r}.${s&&s.c!==c?` <span class="gr">(sugerida por los datos: ${s.c})</span>`:""}</div>`:c?`<span class="big fc-${CLASES[c].k}" style="background:none;outline:2px dashed currentColor">${c}</span><div><b>Clase sin confirmar</b> · sugerida por los datos: ${CLASES[c].n}<br><span class="gr">${esc(s.w)}</span></div>`:"<div>Clase sin asignar</div>"}</div>
+    <div class="fclase" style="--cc:${c?({grn:"#3f9a37",yel:"#d9b400",amb:"#e07b12",red:"#c8281b"})[CLASES[c].k]:"#8a8a8a"}">${t.clase?`<span class="big fc-${CLASES[c].k}">${c}</span><div><b>${CLASES[c].n}</b><br>${CLASES[c].r}.${s&&s.c!==c?` <span class="gr">(sugerida por los datos: ${s.c})</span>`:""}</div>`:c?`<span class="big fc-${CLASES[c].k}" style="background:none;outline:2px dashed currentColor">${c}</span><div><b>Clase sin confirmar</b> · sugerida por los datos: ${CLASES[c].n}<br><span class="gr">${esc(s.w)}</span></div>`:"<div>Clase sin asignar</div>"}</div>
     <div class="fgrid f3">${kv("Limitaciones",val(v.lim))}${kv("Datos",val(v.datos))}${kv("Observaciones",val(v.obs))}</div>
     ${two?"":`<h3>Actuación</h3><div class="fconc"><span>Actuación</span><span><b>${[...t.acts,t.accion].filter(Boolean).map(esc).join(" · ")||"—"}</b></span><span>Próxima revisión</span><span>${fdate(t.revision)}</span></div>
       ${nf?`<h3>Fotografías</h3><div class="fphotos" style="--n:${Math.min(nf,4)}">${fs.map(f=>`<figure><img src="${repURL(f)}" alt="${esc(f.nombre)}"><figcaption>${esc(f.nombre)}</figcaption></figure>`).join("")}</div>`:""}`}
@@ -1066,12 +1197,12 @@ function fichaHtml(t,fotos,ent){
   if(!two)return p1;
   // ---------- Hoja 2: fotos y riesgo QTRA ----------
   let p2=`<article class="ficha">${head(2,2)}
-    ${nf?`<h3>Fotografías</h3><div class="fphotos" style="--n:${nf===1?1:2}">${fs.map(f=>`<figure><img src="${repURL(f)}" alt="${esc(f.nombre)}" style="${nf===1?"aspect-ratio:16/9":""}"><figcaption>${esc(f.nombre)}</figcaption></figure>`).join("")}</div>`:""}
+    ${nf?`<h3>Fotografías</h3><div class="fphotos" style="--n:${nf===4?2:nf}">${fs.map(f=>`<figure><img src="${repURL(f)}" alt="${esc(f.nombre)}" style="${nf===1?"aspect-ratio:16/9":nf===4?"aspect-ratio:16/10":""}"><figcaption>${esc(f.nombre)}</figcaption></figure>`).join("")}</div>`:""}
     <h3>Evaluación del riesgo · QTRA</h3>
     ${(t.partes||[]).length?`<table class="ftable"><thead><tr><th>Parte</th><th>Diana</th><th>Tamaño</th><th>Prob. fallo</th><th>Riesgo de daño</th><th>Tras la medida</th></tr></thead><tbody>
       ${t.partes.map(p=>{const r=partRisk(p),b=band(r),rr=p.fres?partRisk({...p,s:p.sres||p.s,f:p.fres}):null,br=band(rr);return `<tr>
         <td><b>${esc(p.nombre||"—")}</b>${p.zona?`<br><span class="gr">${esc(p.zona)}</span>`:""}${p.modo?`<br><span class="gr">${esc(p.modo)}</span>`:""}${(p.defectos||[]).length||p.obs?`<br><span class="gr"><i>Notas versión anterior: ${esc([(p.defectos||[]).join(", "),p.obs].filter(Boolean).join(" · "))}</i></span>`:""}</td>
-        <td>${TARGET[p.tipo]?.label} ${p.t||"?"}${nT(p)>1?` (${nT(p)}T)`:""}<br><span class="gr">${p.t?esc(TARGET[p.tipo].desc[p.t-1]):""}</span></td>
+        <td>${subs(p).length?subs(p).map(x=>{const dm=subs(p).length>1&&x.tipo===dom(p).tipo;return `${dm?"<b>":""}${TARGET[x.tipo].label} ${x.t}${nT(x)>1?` (${nT(x)}T)`:""}${dm?"</b>":""}<br><span class="gr">${esc(TARGET[x.tipo].desc[x.t-1])}${subs(p).length>1?" · "+fmtRisk(riskOf(x)):""}</span>`}).join("<br>"):"—"}</td>
         <td>${sizeApplies(p)?`${p.s||"?"}${p.diam?`<br><span class="gr">${esc(p.diam)} mm</span>`:""}`:"P"}</td>
         <td>${p.f||"?"}<br><span class="gr">${p.f?POF[p.f-1]:""}${p.lof?"<br>ISA: "+p.lof:""}</span></td>
         <td><span class="fchip fc-${b.k}">${fmtPart(p)}</span>${nT(p)>1&&r!=null?`<br><span class="gr">≈ ${fmtRisk(r)}</span>`:""}<br>${b.t}</td>

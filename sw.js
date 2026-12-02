@@ -1,12 +1,13 @@
 // Guarda la app en el móvil para que funcione sin cobertura.
 // Al publicar una versión nueva, sube el número de VERSION.
-const VERSION = "qtra-v3.4";
+const VERSION = "qtra-v3.6";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png",
   "fonts/barlow-latin-400-normal.woff2", "fonts/barlow-latin-600-normal.woff2",
   "fonts/barlow-condensed-latin-600-normal.woff2", "fonts/barlow-condensed-latin-700-normal.woff2",
-  "fonts/ibm-plex-mono-latin-500-normal.woff2"
+  "fonts/ibm-plex-mono-latin-500-normal.woff2",
+  "lib/leaflet.js", "lib/leaflet.css"
 ];
 
 self.addEventListener("install", e => {
