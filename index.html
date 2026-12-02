@@ -667,7 +667,7 @@ function gpsHtml(t){
   return `<section class="card" id="gpsCard">
     <div class="row" style="justify-content:space-between"><div class="eyebrow">Posición · ETRS89 UTM 30N (EPSG:25830)</div>
       ${p&&p.acc!=null?`<span class="acc ${accClass(p.acc)}">± ${Math.round(p.acc)} m</span>`:""}</div>
-    ${p?`<div class="coords">X ${fmtM(p.x)}<br>Y ${fmtM(p.y)}</div><div class="sub">${p.fuente==="gps"?`GPS${p.n>1?` (media de ${p.n} lecturas)`:""} · ${esc((p.fecha||"").replace("T"," ").slice(0,16))}${p.lat!=null?` · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`:""}`:p.fuente==="mapa"?"Ajustada en el mapa":"Introducida a mano"}${p.lon!=null&&(p.lon<-6||p.lon>0)?" · Fuera del huso 30: coordenadas prolongadas":""}</div>`:`<div class="sub">Sin posición. Ponte junto al tronco y pulsa <b>Tomar GPS</b>.</div>`}
+    ${p?`<div class="coords">X ${fmtM(p.x)}<br>Y ${fmtM(p.y)}</div><div class="sub">${p.fuente==="gps"?`GPS${p.n>1?` (media de ${p.n} lecturas)`:""} · ${esc((p.fecha||"").replace("T"," ").slice(0,16))}${p.lat!=null?` · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`:""}`:p.fuente==="mapa"?"Ajustada en el mapa":p.fuente==="cad"?`Del plano CAD${p.cad?` (árbol nº ${esc(p.cad)})`:""}${p.prev?` · el GPS la situaba a ${Math.round(Math.hypot(p.prev.x-p.x,p.prev.y-p.y))} m`:""}`:"Introducida a mano"}${p.lon!=null&&(p.lon<-6||p.lon>0)?" · Fuera del huso 30: coordenadas prolongadas":""}</div>`:`<div class="sub">Sin posición. Ponte junto al tronco y pulsa <b>Tomar GPS</b>.</div>`}
     ${p&&!live?`<div class="minimap${miniEdit?" edit":""}" id="miniMap"></div>
       <div class="sub">${miniEdit?"<b>Arrastra el punto rojo</b> hasta el tronco y pulsa Hecho.":"Punto rojo: este árbol · gris: los ya guardados. Hace falta cobertura para la ortofoto."}</div>`:""}
     ${live?`<div class="banner" id="gpsLive">Buscando señal… ${gpsBest?`mejor precisión ± ${Math.round(gpsBest.acc)} m`:""}</div>`:""}
@@ -1201,7 +1201,7 @@ function fichaHtml(t,fotos,ent){
       ${kv("Fecha y hora",fdate(t.fecha)+(v.hora?" · "+esc(v.hora):""))}${kv("Evaluador/a",val(t.evaluador))}
       ${kv("X ETRS89 UTM 30N",`<span class="mono">${t.pos?fmtM(t.pos.x):"—"}</span>`)}${kv("Y ETRS89 UTM 30N",`<span class="mono">${t.pos?fmtM(t.pos.y):"—"}</span>`)}
       ${kv("Perímetro",v.per?esc(v.per)+" cm":"—")}${kv("Altura de la cruz",v.hcruz?esc(v.hcruz)+" m":"—")}
-      ${kv("Copa N-S × E-O",v.cns||v.ceo?`${val(v.cns)} × ${val(v.ceo)} m`:"—")}${kv("Precisión GPS",t.pos?(t.pos.acc!=null?"± "+Math.round(t.pos.acc)+" m":"Manual"):"—")}
+      ${kv("Copa N-S × E-O",v.cns||v.ceo?`${val(v.cns)} × ${val(v.ceo)} m`:"—")}${kv("Origen posición",t.pos?(t.pos.fuente==="cad"?`Plano CAD${t.pos.cad?" (nº "+esc(t.pos.cad)+")":""}`:t.pos.fuente==="mapa"?"Ajustada en mapa":t.pos.acc!=null?"GPS ± "+Math.round(t.pos.acc)+" m":"Manual"):"—")}
       ${kv("Forma / estructura",[v.forma,v.estr].filter(Boolean).join(" · ")||"—")}${kv("Posición",val(v.dom))}
     </div>
     <h3>Localización</h3>
@@ -1288,6 +1288,12 @@ $("#zipIn").onchange=async e=>{
     if(!key){toast("El ZIP no trae datos_app.json: expórtalo de nuevo con esta versión de la app");return}
     const data=JSON.parse(new TextDecoder().decode(files[key])),dir=key.slice(0,key.length-"datos_app.json".length);
     let na=0,nf=0;
+    if(data.soloPos){ // Corrección de posiciones (y códigos): solo toca esos campos de los árboles que ya existen
+      const by=Object.fromEntries(arboles.map(t=>[t.id,t]));const chg=[];
+      for(const c of data.arboles||[]){const t=by[c.id];if(!t)continue;if(c.pos)t.pos=c.pos;if(c.codigo)t.codigo=c.codigo;chg.push(t)}
+      await tx("arboles","readwrite",s=>chg.forEach(t=>s.put(t)));
+      let nr=0;for(const r of data.renFotos||[]){await tx("fotos","readwrite",s=>{const q=s.get(r.id);q.onsuccess=()=>{if(q.result){q.result.nombre=r.nombre;s.put(q.result);nr++}}})}
+      await loadAll();render();toast(`Posiciones corregidas en ${chg.length} árboles${nr?` · ${nr} fotos renombradas`:""}`);return}
     await tx("arboles","readwrite",s=>{for(const t of data.arboles||[]){s.put(migrate(t));na++}});
     for(const m of data.fotos||[]){const bytes=files[dir+m.archivo];if(!bytes)continue;
       await tx("fotos","readwrite",s=>s.put({id:m.id,arbolId:m.arbolId,nombre:m.nombre,fecha:m.fecha,pos:m.pos,blob:new Blob([bytes],{type:"image/jpeg"})}));nf++}
