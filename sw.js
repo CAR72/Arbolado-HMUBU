@@ -1,6 +1,6 @@
 // Guarda la app en el móvil para que funcione sin cobertura.
 // Al publicar una versión nueva, sube el número de VERSION.
-const VERSION = "qtra-v3.10";
+const VERSION = "qtra-v3.11";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png",
