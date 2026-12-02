@@ -582,11 +582,11 @@ function bindTop(){
 }
 async function saveEditing(){
   if(!editing.codigo.trim()){toast("Pon un código al árbol antes de guardar");tab="datos";rerenderKeep();return}
+  if(!editing.pos){if(gpsWatch!=null&&gpsBest){fixGps()}else{toast("Sin coordenadas no se puede guardar. Pulsa Tomar GPS o Escribir X/Y.",5000);tab="datos";renderEditor();bindTop();const g=$("#gpsCard");if(g)g.scrollIntoView({block:"center"});return}}
   stopGps();
   const t=editing,falta=[];
   if(!t.revision){const c=claseDe(t);if(c&&CLASES[c].m&&t.fecha)t.revision=addMonths(t.fecha,CLASES[c].m)}
   if(arboles.some(x=>x.id!==t.id&&String(x.codigo).trim()===t.codigo.trim()))falta.push("⚠ código "+t.codigo+" repetido");
-  if(!t.pos)falta.push("GPS");
   if(!editingFotos.length)falta.push("fotos");
   if(!t.rapido){const nz=ZONES.filter(z=>!zonaOk(t,z.id)).map(z=>z.t.split(" ")[0].toLowerCase());if(nz.length)falta.push("zonas sin revisar ("+nz.join(", ")+")");
     const inc=t.partes.filter(p=>!targets(p).length||!p.f||(sizeApplies(p)&&!p.s)).length;if(inc)falta.push(inc+" parte"+(inc>1?"s":"")+" con QTRA incompleto")}
@@ -640,7 +640,7 @@ function gpsHtml(t){
   return `<section class="card" id="gpsCard">
     <div class="row" style="justify-content:space-between"><div class="eyebrow">Posición · ETRS89 UTM 30N (EPSG:25830)</div>
       ${p&&p.acc!=null?`<span class="acc ${accClass(p.acc)}">± ${Math.round(p.acc)} m</span>`:""}</div>
-    ${p?`<div class="coords">X ${fmtM(p.x)}<br>Y ${fmtM(p.y)}</div><div class="sub">${p.fuente==="gps"?`GPS · ${esc((p.fecha||"").replace("T"," ").slice(0,16))}${p.lat!=null?` · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`:""}`:"Introducida a mano"}${p.lon!=null&&(p.lon<-6||p.lon>0)?" · Fuera del huso 30: coordenadas prolongadas":""}</div>`:`<div class="sub">Sin posición. Ponte junto al tronco y pulsa <b>Tomar GPS</b>.</div>`}
+    ${p?`<div class="coords">X ${fmtM(p.x)}<br>Y ${fmtM(p.y)}</div><div class="sub">${p.fuente==="gps"?`GPS${p.n>1?` (media de ${p.n} lecturas)`:""} · ${esc((p.fecha||"").replace("T"," ").slice(0,16))}${p.lat!=null?` · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`:""}`:"Introducida a mano"}${p.lon!=null&&(p.lon<-6||p.lon>0)?" · Fuera del huso 30: coordenadas prolongadas":""}</div>`:`<div class="sub">Sin posición. Ponte junto al tronco y pulsa <b>Tomar GPS</b>.</div>`}
     ${live?`<div class="banner" id="gpsLive">Buscando señal… ${gpsBest?`mejor precisión ± ${Math.round(gpsBest.acc)} m`:""}</div>`:""}
     <div class="row">
       ${live?`<button class="btn primary" id="bGpsStop">Fijar esta posición</button><button class="btn ghost" id="bGpsCancel">Cancelar</button>`
@@ -961,23 +961,34 @@ $("#viewer").onclick=()=>{$("#viewer").hidden=true};
 // ---- GPS: escucha la señal y se queda con la lectura más precisa ----
 function startGps(){
   if(!("geolocation" in navigator)){toast("Este navegador no da acceso al GPS");return}
-  gpsBest=null;
+  gpsBest=null;gpsWin=null;
   gpsWatch=navigator.geolocation.watchPosition(pos=>{
-    const c=pos.coords;
-    if(!gpsBest||c.accuracy<gpsBest.acc)gpsBest={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude};
-    const live=$("#gpsLive");if(live)live.textContent=`Buscando señal… mejor precisión ± ${Math.round(gpsBest.acc)} m`;
-    if(gpsBest.acc<=4)fixGps();
-  },err=>{stopGps();rerenderKeep();toast(err.code===1?"Permiso de ubicación denegado. Actívalo en los ajustes del navegador.":"Sin señal GPS. Prueba en un claro o junto a la copa.")},
+    const c=pos.coords,r={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude};
+    if(!gpsBest||r.acc<gpsBest.acc)gpsBest=r;
+    // Al llegar a ±4 m empieza a promediar durante GPS_SEG segundos
+    if(!gpsWin&&r.acc<=4){gpsWin={t0:Date.now(),pts:[]};gpsTick=setInterval(gpsLiveTxt,500);gpsTimer=setTimeout(()=>fixGps(),GPS_SEG*1000)}
+    if(gpsWin)gpsWin.pts.push(r);
+    gpsLiveTxt();
+  },err=>{
+    if(err.code!==1&&(gpsBest||err.code===2))return; // fallo pasajero: sigue escuchando
+    stopGps();gpsWin=null;rerenderKeep();toast(err.code===1?"Permiso de ubicación denegado. Actívalo en los ajustes del navegador.":"Sin señal GPS. Prueba en un claro o junto a la copa.")},
   {enableHighAccuracy:true,maximumAge:0,timeout:60000});
   rerenderKeep();
 }
-function stopGps(){if(gpsWatch!=null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null}}
+const GPS_SEG=10;let gpsWin=null,gpsTimer=null,gpsTick=null;
+function gpsLiveTxt(){const live=$("#gpsLive");if(!live||!gpsBest)return;
+  live.textContent=gpsWin?`Promediando… ${Math.max(0,Math.ceil(GPS_SEG-(Date.now()-gpsWin.t0)/1000))} s · ${gpsWin.pts.length} lectura${gpsWin.pts.length===1?"":"s"}`:`Buscando señal… mejor precisión ± ${Math.round(gpsBest.acc)} m (empieza a promediar al bajar de ± 4 m)`}
+function gpsMean(){const P=gpsWin&&gpsWin.pts.length?gpsWin.pts:null;if(!P)return null;
+  let sw=0,la=0,lo=0,al=0,na=0,ac=0;P.forEach(p=>{const w=1/Math.max(p.acc,0.5)**2;sw+=w;la+=w*p.lat;lo+=w*p.lon;ac+=p.acc;if(p.alt!=null){al+=p.alt;na++}});
+  return{lat:la/sw,lon:lo/sw,acc:ac/P.length,alt:na?al/na:null,n:P.length}}
+function stopGps(){clearTimeout(gpsTimer);clearInterval(gpsTick);gpsTimer=gpsTick=null;if(gpsWatch!=null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null}}
 function fixGps(){
   if(!gpsBest){toast("Aún no hay lectura. Espera unos segundos.");return}
+  const m=gpsMean(),g=m||gpsBest;gpsWin=null;
   stopGps();
-  const u=toUTM30(gpsBest.lat,gpsBest.lon);
-  editing.pos={x:u.x,y:u.y,lat:gpsBest.lat,lon:gpsBest.lon,acc:gpsBest.acc,alt:gpsBest.alt,fuente:"gps",fecha:new Date().toISOString()};
-  rerenderKeep();toast(`Posición fijada (± ${Math.round(gpsBest.acc)} m)`);
+  const u=toUTM30(g.lat,g.lon);
+  editing.pos={x:u.x,y:u.y,lat:g.lat,lon:g.lon,acc:g.acc,alt:g.alt,fuente:"gps",n:m?m.n:1,fecha:new Date().toISOString()};
+  rerenderKeep();toast(m?`Posición fijada: media de ${m.n} lecturas (± ${Math.round(g.acc)} m)`:`Posición fijada (± ${Math.round(g.acc)} m)`);
 }
 
 // ---- Fotos: se reducen a 1600 px de lado mayor para ahorrar espacio ----
