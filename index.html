@@ -327,7 +327,7 @@ details.zone[open] summary::after{content:"▴"}
 <input id="galIn" class="camin" type="file" accept="image/*" multiple aria-label="Elegir fotos">
 <div id="toast" class="toast" hidden></div>
 <div id="viewer" class="viewer" hidden><img id="viewerImg" alt=""></div>
-<input id="zipIn" class="camin" type="file" accept=".zip,application/zip" aria-label="Importar ZIP">
+<input id="zipIn" class="camin" type="file" aria-label="Importar ZIP">
 <div id="report" hidden></div>
 <div id="gloss" class="gloss" hidden><p></p><button class="btn ghost" type="button">Cerrar</button></div>
 
@@ -535,6 +535,7 @@ const fmtM=v=>v==null||v===""?"":Number(v).toLocaleString("es-ES",{minimumFracti
 const info=g=>g?`<button type="button" class="info" data-g="${g}" aria-label="Qué significa">i</button>`:"";
 function showGloss(g){const b=$("#gloss");b.querySelector("p").textContent=GLOSS[g]||"";b.hidden=false}
 
+const APP_VER="3.12";
 let rapidoAsk=false,mapOpen=false,lmap=null,mapLayer="pnoa";
 const PUNTO="#e3261b";
 function closeMap(){mapOpen=false;if(lmap){lmap.remove();lmap=null}}
@@ -651,7 +652,7 @@ function renderList(){
         <div class="sub">${[esc(t.emplazamiento||""),t.dap?`DAP ${esc(t.dap)} cm`:"",t.pos?"📍 UTM":"",nf?`${nf} foto${nf>1?"s":""}`:"",t.rapido?"modo rápido":""].filter(Boolean).join(" · ")}</div></span>
       <span class="risk">${c?clsBadge(t)+" ":""}<span class="chip b-${b.k}">${t.rapido?"sin QTRA":(w&&w.r!=null&&nT(w.p)>1?fmtPart(w.p):fmtRisk(r))}</span><div class="sub">${w&&w.r!=null?`${notation(w.p)} · ${esc(w.p.nombre)}`:(t.rapido?"":b.t)}</div></span>
     </button>`});
-  h+=`</div></div>`;
+  h+=`</div></div><div class="sub" style="text-align:center;margin:18px 0 8px">Versión ${APP_VER}</div>`;
   $("#view").innerHTML=h;
   $("#q").oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;renderList();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
   document.querySelectorAll(".tree").forEach(el=>el.onclick=()=>openTree(el.dataset.id));
