@@ -411,7 +411,9 @@ const CLASES={
   B:{n:"Defectos leves",r:"Poda de mantenimiento",m:24,k:"yel"},
   C:{n:"Defectos significativos",r:"Poda de seguridad, reducción, consolidación o evaluación avanzada",m:12,k:"amb"},
   D:{n:"Defectos graves o irreversibles",r:"Apeo y sustitución, o restringir la zona mientras tanto",m:null,k:"red"}};
-const ACTS=["Sin actuación","Retirar ramas secas","Aclareo","Reducción de copa","Reducción de rama","Consolidación / cableado","Restringir acceso / mover diana","Evaluación avanzada","Apeo y sustitución"];
+const ACTS=["Sin actuación","Retirar ramas secas","Poda de formación","Mantenimiento de terciado (cabezas de gato)","Despunte / control de altura","Eliminar chupones y brotes de raíz","Retirar ataduras / alambres","Refaldeo","Aclareo","Reducción de copa","Reducción de rama","Consolidación / cableado","Restringir acceso / mover diana","Evaluación avanzada","Apeo y sustitución"];
+const APEO_MOT=["Riesgo","Aclareo / competencia","Estado vegetativo","Daños a infraestructuras"];
+const MODOS=["Rotura de rama sobreextendida","Desgarro en unión con corteza incluida","Rotura de rebrote sobre cabeza de terciado","Caída de rama muerta","Rotura en codominancia","Rotura del tronco por cavidad o pudrición","Vuelco por fallo radicular"];
 const GLOSS={
   herr:"Marca todo lo que uses: justifica el nivel de la inspección.",
   estr:"Estructurada: arquitectura de copa equilibrada. Muy desestructurada: podas o roturas la han desordenado del todo.",
@@ -428,15 +430,20 @@ const GLOSS={
   tr:"t = pared sana medida; R = radio en ese punto. Por debajo de ~0,3 un tronco hueco sin abertura tiene alto riesgo de rotura (criterio VTA, orientativo).",
   partes:"Una parte = un modo de fallo concreto («rama sobre la acera que puede desgarrar en la unión»). El diámetro es el del punto de rotura, en mm. Cada parte se evalúa en QTRA.",
   clase:"A: sin defectos significativos · B: defectos leves · C: defectos significativos, conservable actuando · D: defectos graves o irreversibles.",
+  apeo:"Riesgo: el árbol no es conservable. Aclareo: se quita para liberar a un vecino mejor, aunque el árbol esté bien (clase A o B). Así la ficha no parece contradictoria.",
+  alt:"Para dejar una sola actuación principal. Ej.: principal «Reducción de copa»; alternativa «Apeo y sustitución» si el resistógrafo da t/R < 0,3.",
+  multi:"Árbol con varios troncos a 1,30 m: escribe sus diámetros separados por +. El DAP equivalente es √(d1² + d2² + …).",
+  estancia:"Donde la gente se queda (bancos, paradas), la ocupación es mayor que en un paso: sube el rango de peatones en QTRA.",
   rapido:"Para árboles sin defectos en ninguna zona: solo se rellenan datos, vitalidad, cierre y clase. Si aparece cualquier defecto, desactívalo."
 };
 const F_B=[ // Dendrometría (pestaña Datos)
-  {id:"per",l:"Perímetro a 1,30 m (cm)",y:"n"},{id:"dap",l:"DAP (cm)",y:"dap"},{id:"altura",l:"Altura total (m)",y:"alt"},
+  {id:"per",l:"Perímetro a 1,30 m (cm)",y:"n"},{id:"multi",l:"Varios troncos: diámetros (cm)",y:"multi",g:"multi"},{id:"dap",l:"DAP (cm)",y:"dap"},{id:"altura",l:"Altura total (m)",y:"alt"},
   {id:"hcruz",l:"Altura de la cruz (m)",y:"n"},{id:"cns",l:"Copa N-S (m)",y:"n"},{id:"ceo",l:"Copa E-O (m)",y:"n"},{id:"hd",l:"Esbeltez H/D",y:"auto",g:"hd"},
   {id:"edad",l:"Edad relativa",y:"s",o:["Joven","Maduro","Viejo","Decrépito","Muerto"]},
   {id:"forma",l:"Forma de copa",y:"s",o:["Axial","Vaso","Abierta","Irregular"]},
   {id:"estr",l:"Estructura",y:"s",o:["Estructurada","Desestructurada","Muy desestructurada"],g:"estr"},
-  {id:"dom",l:"Posición",y:"s",o:["Dominante","Codominante","Dominado","Aislado"]}];
+  {id:"dom",l:"Posición",y:"s",o:["Dominante","Codominante","Dominado","Aislado"]},
+  {id:"comp",l:"Competencia de copa",y:"s",o:["Libre","Lateral","Comprimida por vecinos"]},{id:"compcon",l:"Compite con (nº de árbol)",y:"t"}];
 const B_VTA=[
  {k:"C",t:"Emplazamiento y entorno",f:[
   {id:"hfallos",l:"Historial de fallos (árbol o alineación)",y:"t"},
@@ -445,7 +452,9 @@ const B_VTA=[
   {id:"suelo",l:"Suelo",y:"m",o:["Sin limitaciones","Volumen limitado","Encharcado a menudo","Superficial","Compactado","Pavimento sobre raíces"]},
   {id:"alcor",l:"Superficie de plantación",y:"s",o:["Alcorque","Terrizo","Parterre / césped","Pavimento"]},
   {id:"viento",l:"Exposición al viento",y:"s",o:["Protegida","Parcial","Total","Viento canalizado"]},
-  {id:"vdom",l:"Viento dominante",y:"t"}]},
+  {id:"vdom",l:"Viento dominante",y:"t"},
+  {id:"estancia",l:"Elementos de estancia bajo la copa",y:"m",o:["Ninguno","Banco","Parada / zona de espera","Juegos infantiles","Terraza / mesas","Aparcamiento"],g:"estancia"},
+  {id:"prov",l:"Medidas provisionales ya existentes",y:"m",o:["Ninguna","Balizado / cinta","Zona acotada","Apuntalado / cableado","Elemento retirado"]}]},
  {k:"D",t:"Vitalidad y sanidad",q:1,f:[
   {id:"salud",l:"Estado general",y:"s",o:["Bueno","Regular","Malo","Muerto"]},
   {id:"vigor",l:"Vigor",y:"s",o:["Bajo","Normal","Alto"]},
@@ -466,11 +475,11 @@ const ZONES=[
  {id:"copa",t:"Copa y ramas",d:["Sin problemas","Ramas muertas","Rotas / colgantes","Sobreextendidas","Mala conicidad","Uniones débiles","Codominancia","Corteza incluida","Fallos previos","Brotes excesivos","Grietas","Pudrición","Cuerpos fructíferos","Cavidad"],
   r:["Costillas","Abultamiento en unión («orejas»)","Engrosamiento local","Madera de reacción"],
   n:[{id:"copa_pm",l:"Ramas muertas (% copa)"},{id:"copa_dm",l:"Diám. máx. rama muerta (cm)"},{id:"copa_lcr",l:"Copa viva LCR (%)",g:"lcr"}]},
- {id:"tronco",t:"Tronco",d:["Sin problemas","Codominancia","Corteza incluida","Pudrición","Cuerpos fructíferos","Cavidad","Mala conicidad","Madera muerta / sin corteza","Grietas / fisuras","Exudaciones","Chancros","Daños por rayo"],
+ {id:"tronco",t:"Tronco",d:["Sin problemas","Codominancia","Corteza incluida","Pudrición","Cuerpos fructíferos","Cavidad","Mala conicidad","Madera muerta / sin corteza","Grietas / fisuras","Exudaciones","Chancros","Daños por rayo","Ataduras / alambres / objetos"],
   r:["Costillas longitudinales","Abultamiento / engrosamiento","Pliegues de pandeo","Base en botella","Madera de reacción"],
   n:[{id:"tr_incl",l:"Inclinación (°)"},{id:"tr_abert",l:"Abertura de cavidad (% perímetro)"}],
   s:[{id:"tr_corr",l:"Inclinación corregida",o:["Sí","No"],g:"incl"},{id:"tr_evol",l:"Inclinación evolutiva",o:["Sí","No"],g:"incl"}]},
- {id:"raiz",t:"Raíces y cuello",d:["Sin problemas","Cuello enterrado / no visible","Raíces estrangulantes","Relleno de tierra","Daño o pudrición radical","Cuerpos fructíferos","Raíces cortadas","Placa radicular levantada","Grietas en el suelo"],
+ {id:"raiz",t:"Raíces y cuello",d:["Sin problemas","Cuello enterrado / no visible","Raíces estrangulantes","Relleno de tierra","Daño o pudrición radical","Cuerpos fructíferos","Raíces cortadas","Placa radicular levantada","Grietas en el suelo","Grieta o herida en el cuello","Brotes de raíz"],
   r:["Contrafuertes engrosados","Engrosamiento del cuello","Grietas de tracción en suelo"],
   n:[{id:"rz_prof",l:"Cuello enterrado (cm)"},{id:"rz_dist",l:"Corte de raíces a (m del tronco)"}]}];
 const INSTR=["Resistógrafo","Tomógrafo sónico","Tomógrafo eléctrico","Martillo de impulsos","Barrena de Pressler","Prueba de tracción"];
@@ -479,7 +488,7 @@ const INSTR=["Resistógrafo","Tomógrafo sónico","Tomógrafo eléctrico","Marti
 const num=v=>{const x=parseFloat(String(v??"").replace(",","."));return isNaN(x)?null:x};
 function migrate(t){
   t.v=t.v||{};t.pruebas=t.pruebas||[];t.acts=t.acts||[];t.partes=t.partes||[];
-  if(t.rapido==null)t.rapido=false;if(t.clase==null)t.clase="";if(t.prio==null)t.prio="";
+  if(t.rapido==null)t.rapido=false;["apeoMot","alt","altCond"].forEach(k=>{if(t[k]==null)t[k]=""});if(t.clase==null)t.clase="";if(t.prio==null)t.prio="";
   t.partes.forEach(p=>{["zona","modo","lof","mit"].forEach(k=>{if(p[k]==null)p[k]=""});if(p.fres==null)p.fres=0;if(p.sres==null)p.sres=0;if(!p.tipo)p.tipo="peatones";
     if(!p.dg){p.dg={};TK.forEach(k=>p.dg[k]={t:0,n:1});if(p.t)p.dg[p.tipo]={t:+p.t,n:Math.max(1,parseInt(p.n)||1)}}if(!p.defectos)p.defectos=[];if(p.coste==null)p.coste=""});
   if(t.costeMit&&t.partes.length){const w=worstPart(t);if(w&&w.p&&!w.p.coste){w.p.coste=t.costeMit;t.costeMit=""}}
@@ -535,7 +544,7 @@ const fmtM=v=>v==null||v===""?"":Number(v).toLocaleString("es-ES",{minimumFracti
 const info=g=>g?`<button type="button" class="info" data-g="${g}" aria-label="Qué significa">i</button>`:"";
 function showGloss(g){const b=$("#gloss");b.querySelector("p").textContent=GLOSS[g]||"";b.hidden=false}
 
-const APP_VER="3.14";
+const APP_VER="3.16";
 let rapidoAsk=false,mapOpen=false,lmap=null,mapLayer="pnoa";
 const PUNTO="#e3261b";
 function closeMap(){mapOpen=false;if(lmap){lmap.remove();lmap=null}}
@@ -618,7 +627,11 @@ async function saveEditing(){
   if(!editingFotos.length)falta.push("fotos");
   if(!t.rapido){const nz=ZONES.filter(z=>!zonaOk(t,z.id)).map(z=>z.t.split(" ")[0].toLowerCase());if(nz.length)falta.push("zonas sin revisar ("+nz.join(", ")+")");
     const inc=t.partes.filter(p=>!targets(p).length||!p.f||(sizeApplies(p)&&!p.s)).length;if(inc)falta.push(inc+" parte"+(inc>1?"s":"")+" con QTRA incompleto")}
+  if(!t.rapido){const sm=t.partes.filter(p=>!p.mit).length;if(sm)falta.push(sm+" parte"+(sm>1?"s":"")+" sin medida (sin riesgo residual)")}
   if(!t.clase)falta.push("clase sin confirmar");
+  const cc=claseDe(t);if((cc==="C"||cc==="D")&&!t.acts.length)falta.push("clase "+cc+" sin actuación");
+  if((cc==="C"||cc==="D")&&!t.prio)falta.push("prioridad");
+  if(t.acts.includes("Apeo y sustitución")&&!t.apeoMot)falta.push("motivo del apeo");
   try{editing.actualizado=new Date().toISOString();try{localStorage.setItem("qtra-evaluador",editing.evaluador||"")}catch(e){}
     await tx("arboles","readwrite",s=>s.put(JSON.parse(JSON.stringify(editing))));
     editing=null;freeURLs();await loadAll();render();toast(falta.length?"Guardado · Falta: "+falta.join(", "):"Guardado",falta.length?6000:2600)}
@@ -692,6 +705,7 @@ function fotosHtml(){
 }
 
 // ---- piezas de formulario ----
+function dapMulti(x){const d=String(x||"").split(/[+;\/ ]+/).map(num).filter(n=>n>0);return d.length>1?Math.sqrt(d.reduce((a,b)=>a+b*b,0)):null}
 function ck(scope,id,o,on,cls=""){return `<button type="button" class="ck ${cls}" data-sc="${scope}" data-f="${id}" data-o="${esc(o)}" aria-pressed="${on}">${esc(o)}</button>`}
 const SINHOJA="Sin hoja (estación)",NOHOJA=["clor","necr","transp"];
 function vField(f){
@@ -700,7 +714,8 @@ function vField(f){
   if(f.y==="s"||f.y==="m"){const arr=f.y==="m"?(val||[]):[val];
     return `<div class="grp wide"><span class="lab">${f.l}${info(f.g)}</span><div class="cks" data-m="${f.y==="m"?1:0}">${f.o.map(o=>ck("v",f.id,o,arr.includes(o))).join("")}</div></div>`}
   if(f.y==="auto")return `<div class="grp"><span class="lab">${f.l}${info(f.g)}</span><div class="auto" id="d-${f.id}"></div></div>`;
-  if(f.y==="dap")return `<label class="f">${f.l}<input inputmode="decimal" data-t="dap" value="${esc(editing.dap)}" ${num(v.per)?'readonly title="Calculado del perímetro"':""}></label>`;
+  if(f.y==="multi")return `<label class="f">${f.l}${info(f.g)}<input inputmode="decimal" data-v="multi" value="${esc(val)}" placeholder="30+25+20"></label>`;
+  if(f.y==="dap")return `<label class="f">${f.l}<input inputmode="decimal" data-t="dap" value="${esc(editing.dap)}" ${num(v.per)||dapMulti(v.multi)?`readonly title="Calculado ${dapMulti(v.multi)?"de los troncos":"del perímetro"}"`:""}></label>`;
   if(f.y==="alt")return `<label class="f">${f.l}<input inputmode="decimal" data-t="altura" value="${esc(editing.altura)}"></label>`;
   return `<label class="f${f.y==="t"?" wide":""}">${f.l}${info(f.g)}<input ${f.y==="n"?'inputmode="decimal"':""} data-v="${f.id}" value="${esc(val)}"></label>`;
 }
@@ -746,7 +761,7 @@ function datosHtml(){
 }
 
 const SP="Sin problemas";
-const EXCL={suelo:"Sin limitaciones",cambios:"Ninguno",lim:"Ninguna",acts:"Sin actuación"}; // opciones que excluyen al resto
+const EXCL={suelo:"Sin limitaciones",cambios:"Ninguno",lim:"Ninguna",acts:"Sin actuación",estancia:"Ninguno",prov:"Ninguna"}; // opciones que excluyen al resto
 // Reglas de los chips: «Sin problemas» excluye el resto de defectos de la zona
 function toggleCk(obj,f,o,multi){
   if(!multi){obj[f]=obj[f]===o?"":o;return}
@@ -802,11 +817,11 @@ function vtaHtml(){
       ${t.partes.map((p,i)=>`<div class="pcard" data-pi="${i}"><div class="grid">
         <label class="f wide">Parte<input data-pk="nombre" value="${esc(p.nombre)}" placeholder="Rama codominante sobre la acera"></label>
         <label class="f">Zona<select data-pk="zona"><option></option>${["Copa y ramas","Tronco","Raíces y cuello","Árbol completo"].map(o=>`<option ${p.zona===o?"selected":""}>${o}</option>`).join("")}</select></label>
-        <label class="f">Diámetro en el punto de fallo (mm)<input inputmode="numeric" data-pk="diam" value="${esc(p.diam)}"></label>
-        <label class="f wide">Modo de fallo<input data-pk="modo" value="${esc(p.modo)}" placeholder="Desgarro en unión con corteza incluida"></label>
+        <label class="f">Diámetro en el punto de fallo (mm) · en copa, el de la rama<input inputmode="numeric" data-pk="diam" value="${esc(p.diam)}"></label>
+        <label class="f wide">Modo de fallo<input data-pk="modo" list="dl-modo" autocomplete="off" value="${esc(p.modo)}" placeholder="Desgarro en unión con corteza incluida"></label>
         <div class="grp wide"><span class="lab">Probabilidad de fallo (ISA)${info("lof")}</span><div class="cks" data-m="0">${LOF.map((o,j)=>ck("p"+i,"lof",o,p.lof===o,"lof l-"+j)).join("")}</div></div>
         ${legacyHtml(p)}</div><button type="button" class="rowbtn" data-delpa="${i}">Quitar parte</button></div>`).join("")}
-      <div><button type="button" class="btn ghost" id="addPa">+ Añadir parte</button></div>`);
+      <div><button type="button" class="btn ghost" id="addPa">+ Añadir parte</button></div><datalist id="dl-modo">${MODOS.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>`);
   }
   h+=blockCard("J","Cierre de la inspección",`<div class="grid">
     ${vField({id:"lim",l:"Limitaciones de la inspección",y:"m",o:["Ninguna","Visibilidad","Acceso","Trepadoras","Cuello enterrado","Follaje denso","Sin hoja"]})}
@@ -817,20 +832,38 @@ function vtaHtml(){
     <div class="auto sugc" id="d-clsug"></div>
     <div class="cks" data-m="0">${Object.keys(CLASES).map(k=>`<button type="button" class="ck clsb c-${CLASES[k].k}-b" data-sc="t" data-f="clase" data-o="${k}" aria-pressed="${c===k}"><b>${k}</b> · ${CLASES[k].n}</button>`).join("")}</div>
     <div class="sub" id="d-cldesc"></div>`,info("clase"));
+  h+=actHtml(t);
   return h;
 }
 
+function actTxt(t){return [[...t.acts,t.accion].filter(Boolean).join(" · "),t.acts.includes("Apeo y sustitución")&&t.apeoMot?"apeo por "+t.apeoMot.toLowerCase():"",t.alt?"alternativa: "+t.alt+(t.altCond?" si "+t.altCond:""):""].filter(Boolean).join(" · ")}
+function actHtml(t){return blockCard("L","Actuación",`
+    <div class="grp"><span class="lab">Actuación principal</span><div class="cks" data-m="1">${ACTS.map(o=>ck("t","acts",o,t.acts.includes(o))).join("")}</div></div>
+    ${t.acts.includes("Apeo y sustitución")?`<div class="grp"><span class="lab">Motivo del apeo${info("apeo")}</span><div class="cks" data-m="0">${APEO_MOT.map(o=>ck("t","apeoMot",o,t.apeoMot===o)).join("")}</div></div>`:""}
+    ${t.acts.includes("Apeo y sustitución")&&t.acts.some(a=>/^Reducción/.test(a))?`<div class="sub warnline">⚠ Apeo y reducción marcados a la vez: deja una como principal y pasa la otra a alternativa.</div>`:""}
+    <label class="f">Detalle de la actuación<input data-t="accion" value="${esc(t.accion)}"></label>
+    <div class="grid">
+      <div class="grp"><span class="lab">Prioridad (1 = más urgente)</span><div class="cks" data-m="0">${["1","2","3","4"].map(o=>ck("t","prio",o,t.prio===o)).join("")}</div></div>
+      <label class="f">Próxima revisión<input type="date" data-t="revision" value="${esc(t.revision)}"></label>
+    </div>
+    <div class="sub" id="d-prsug"></div><div class="sub" id="d-revsug"></div>
+    <div class="grid">
+      <label class="f">Alternativa condicionada${info("alt")}<select data-t="alt"><option></option>${ACTS.filter(a=>a!=="Sin actuación").map(o=>`<option ${t.alt===o?"selected":""}>${o}</option>`).join("")}</select></label>
+      <label class="f">Condición<input data-t="altCond" value="${esc(t.altCond)}" placeholder="resistógrafo con t/R < 0,3"></label>
+    </div>`)}
 function qtraHtml(){
   const t=editing;let h="";
   if(t.rapido)h+=`<div class="banner">Árbol en modo rápido: no hay partes que evaluar en QTRA. Desactívalo en <b>Datos</b> si aparece algún defecto.</div>`;
-  else if(!t.partes.length)h+=`<div class="empty">Sin partes que evaluar. Añádelas en la pestaña <b>ISA/VTA</b>, bloque I.<br><br><button type="button" class="btn" id="goI">Ir al bloque I</button></div>`;
+  if(!t.rapido){const es=(t.v.estancia||[]).filter(x=>x!=="Ninguno");if(es.length)h+=`<div class="banner">Bajo la copa: <b>${esc(es.join(", "))}</b>. Ocupación prolongada: tenlo en cuenta en el rango de peatones.</div>`}
+
+  if(!t.rapido&&!t.partes.length)h+=`<div class="empty">Sin partes que evaluar. Añádelas en la pestaña <b>ISA/VTA</b>, bloque I.<br><br><button type="button" class="btn" id="goI">Ir al bloque I</button></div>`;
   else t.partes.forEach((p,i)=>{
     const r=partRisk(p),b=band(r),sd=sizeFromDiam(p.diam),sug=LOF2POF[p.lof];
     const rres=p.fres?partRisk({...p,s:p.sres||p.s,f:p.fres}):null,bres=band(rres);
     h+=`<section class="card" data-part="${i}">
       <div><div class="eyebrow">Parte ${i+1}${p.zona?" · "+esc(p.zona):""}</div><h3 style="font-size:19px">${esc(p.nombre||"Parte sin nombre")}</h3>
-        <div class="sub">${[p.modo&&esc(p.modo),p.diam&&esc(p.diam)+" mm",p.lof&&"ISA: "+p.lof].filter(Boolean).join(" · ")}</div></div>
-      <div class="step"><div class="lbl"><h3>1 · Dianas</h3><span class="sub">Evalúa cada tipo expuesto; manda el de mayor riesgo</span></div>
+        <div class="sub">${[p.modo&&esc(p.modo),p.diam&&esc(p.diam)+" mm",p.lof&&"ISA: "+p.lof].filter(Boolean).join(" · ")}${ZMAP[p.zona]==="copa"&&num(p.diam)&&num(t.dap)&&Math.abs(num(p.diam)/(num(t.dap)*10)-1)<0.15?` <span class="warnline">· ⚠ el diámetro coincide con el DAP: en copa va el de la rama</span>`:""}</div></div>
+      <div class="step"><div class="lbl"><h3>1 · Dianas</h3><span class="sub">Evalúa cada tipo expuesto; manda el de mayor riesgo. Se aplican a todas las partes del árbol.</span></div>
         <div class="seg">${TK.map(k=>`<button type="button" class="bTipo" data-k="${k}" aria-pressed="${p.tipo===k}">${TARGET[k].label}${p.dg[k].t?` · ${p.dg[k].t} ✓`:""}</button>`).join("")}</div>
         ${optList("t"+i,TARGET[p.tipo].desc.map((d,j)=>({d,p:TPROB[j]})),p.dg[p.tipo].t)}
         <div class="row"><label class="f" style="max-width:240px">Nº de dianas simultáneas (nT)<input class="pf" data-k="n" type="number" min="1" step="1" value="${esc(p.dg[p.tipo].n)}"></label>
@@ -861,13 +894,7 @@ function qtraHtml(){
   h+=`<section class="card"><div class="eyebrow">Conclusión del árbol</div>
     <div class="row" style="justify-content:space-between"><span>Riesgo QTRA más alto</span><span class="chip b-${tb.k}">${t.rapido?"sin QTRA":fmtRisk(tr)+" · "+tb.t}</span></div>
     <div class="row" style="justify-content:space-between"><span>Clase VTA</span>${c?`<span>${clsBadge(t)} ${CLASES[c].n}${t.clase?"":" · sugerida, confírmala en ISA/VTA bloque K"}</span>`:`<span class="sub">sin asignar</span>`}</div>
-    <div class="grp"><span class="lab">Actuación propuesta</span><div class="cks" data-m="1">${ACTS.map(o=>ck("t","acts",o,t.acts.includes(o))).join("")}</div></div>
-    <label class="f">Detalle de la actuación<input data-t="accion" value="${esc(t.accion)}"></label>
-    <div class="grid">
-      <div class="grp"><span class="lab">Prioridad (1 = más urgente)</span><div class="cks" data-m="0">${["1","2","3","4"].map(o=>ck("t","prio",o,t.prio===o)).join("")}</div></div>
-      <label class="f">Próxima revisión<input type="date" data-t="revision" value="${esc(t.revision)}"></label>
-    </div>
-    <div class="sub" id="d-prsug"></div><div class="sub" id="d-revsug"></div>
+    <div class="row" style="justify-content:space-between"><span>Actuación</span><span>${actTxt(t)?`<b>${esc(actTxt(t))}</b>`:`<span class="sub">sin definir · bloque L de ISA/VTA</span>`}</span></div>
     <label class="f">Notas generales<textarea data-t="notas">${esc(t.notas)}</textarea></label>
   </section>`;
   return h;
@@ -894,9 +921,12 @@ function linked(t,sc,f,obj){const v=t.v;
   if(sc==="v"&&f==="foll")return true;
   if(sc==="v"&&(f==="edad"||f==="salud")&&obj[f]==="Muerto"){const o=f==="edad"?"salud":"edad";if(v[o]!=="Muerto"){v[o]="Muerto";toast(`${o==="edad"?"Edad":"Estado general"}: Muerto`);return true}}
   if(sc==="t"&&f==="clase"&&t.clase&&!t.revision&&CLASES[t.clase].m&&t.fecha){t.revision=addMonths(t.fecha,CLASES[t.clase].m);toast("Próxima revisión: "+new Date(t.revision+"T12:00").toLocaleDateString("es-ES"))}
+  if(sc==="t"&&f==="acts"){if(!t.acts.includes("Apeo y sustitución"))t.apeoMot="";return true}
   if(sc==="t"&&f==="prio")return false;
   if(sc[0]==="p"&&f==="lof")syncZoneLof(t,obj);
   return false}
+// Las dianas (tipo, rango de ocupación y nº simultáneo) son comunes a todas las partes del árbol
+function syncDg(t,p){const k=p.tipo;t.partes.forEach(q=>{if(q!==p){q.dg[k]={...p.dg[k]}}})}
 function syncZoneLof(t,p){const z=ZMAP[p.zona];if(!z||!p.lof)return;const v=t.v,cur=v[z+"_lof"];
   if(LOF.indexOf(p.lof)>LOF.indexOf(cur||"")){const Z=ZONES.find(q=>q.id===z);
     if((v[z+"_d"]||[]).includes(SP)&&p.lof!=="Improbable"){toast(`⚠ ${Z.t}: marcada «Sin problemas» pero la parte es ${p.lof.toLowerCase()}`);return}
@@ -907,6 +937,7 @@ function bindEditor(){
   V.querySelectorAll(".info").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();showGloss(b.dataset.g)});
   V.querySelectorAll("[data-t]").forEach(el=>el.oninput=()=>{t[el.dataset.t]=el.value;if(el.dataset.t==="codigo")$("#hTitle").textContent=t.codigo||"Árbol sin código";if(el.dataset.t==="dap"||el.dataset.t==="altura")updDerived()});
   V.querySelectorAll("[data-v]").forEach(el=>el.oninput=()=>{t.v[el.dataset.v]=el.value;
+    if(el.dataset.v==="multi"){const m=dapMulti(el.value),d=V.querySelector('[data-t="dap"]');if(m){t.dap=m.toFixed(1).replace(".",",");if(d)d.value=t.dap}if(d)d.readOnly=!!m||!!num(t.v.per)}
     if(el.dataset.v==="per"){const p=num(el.value),d=V.querySelector('[data-t="dap"]');if(p){t.dap=(p/Math.PI).toFixed(1).replace(".",",");if(d)d.value=t.dap}if(d)d.readOnly=!!p}updDerived()});
   const rp=$("#e-rapido");if(rp)rp.onchange=()=>{const h=hiddenCount(t);
     if(rp.checked&&(h.d||h.p||h.pr)){rapidoAsk=true;rerenderKeep();return}
@@ -938,17 +969,17 @@ function bindEditor(){
     if(el.dataset.pk==="diam"&&el.type!=="select-one"){const s=sizeFromDiam(p.diam);if(s>0)p.s=s}
     if(el.dataset.pk==="zona"&&el.type==="select-one"){if(p.zona==="Árbol completo"&&!p.diam&&num(t.dap)){p.diam=String(Math.round(num(t.dap)*10));const s=sizeFromDiam(p.diam);if(s>0)p.s=s;toast("Diámetro = DAP ("+p.diam+" mm)")}syncZoneLof(t,p);rerenderKeep()}}})});
   V.querySelectorAll("[data-delpa]").forEach(b=>b.onclick=()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Pulsa otra vez para quitar";return}t.partes.splice(+b.dataset.delpa,1);rerenderKeep()});
-  $("#addPa")&&($("#addPa").onclick=()=>{t.partes.push(newPart());rerenderKeep();const l=V.querySelectorAll("[data-pi]");if(l.length)l[l.length-1].querySelector("input").focus()});
+  $("#addPa")&&($("#addPa").onclick=()=>{const np=newPart();if(t.partes[0])np.dg=JSON.parse(JSON.stringify(t.partes[0].dg));t.partes.push(np);rerenderKeep();const l=V.querySelectorAll("[data-pi]");if(l.length)l[l.length-1].querySelector("input").focus()});
   $("#goI")&&($("#goI").onclick=()=>{tab="vta";renderEditor();bindTop();const c=[...document.querySelectorAll(".bh")].find(h=>h.textContent.includes("Partes"));if(c)c.scrollIntoView()});
   // QTRA
   V.querySelectorAll("[data-part]").forEach(sec=>{const i=+sec.dataset.part,p=t.partes[i];
     sec.querySelectorAll(".pf").forEach(el=>{const k=el.dataset.k;
-      if(k==="n")el.onchange=e=>{p.dg[p.tipo].n=nT({n:e.target.value});rerenderKeep()};else el.oninput=e=>{p[k]=e.target.value};
+      if(k==="n")el.onchange=e=>{p.dg[p.tipo].n=nT({n:e.target.value});syncDg(t,p);rerenderKeep()};else el.oninput=e=>{p[k]=e.target.value};
       if(k==="coste")el.onchange=()=>rerenderKeep()});
     sec.querySelectorAll(".pfs").forEach(el=>el.onchange=()=>{p[el.dataset.k]=+el.value;rerenderKeep()});
     sec.querySelectorAll(".bTipo").forEach(b=>b.onclick=()=>{p.tipo=b.dataset.k;rerenderKeep()});
-    sec.querySelectorAll(".bTipoDel").forEach(b=>b.onclick=()=>{p.dg[p.tipo]={t:0,n:1};rerenderKeep()});
-    ["t","s","f"].forEach(k=>sec.querySelectorAll(`input[name="${k}${i}"]`).forEach(r=>r.onchange=()=>{if(k==="t")p.dg[p.tipo].t=+r.value;else p[k]=+r.value;rerenderKeep()}));
+    sec.querySelectorAll(".bTipoDel").forEach(b=>b.onclick=()=>{p.dg[p.tipo]={t:0,n:1};syncDg(t,p);rerenderKeep()});
+    ["t","s","f"].forEach(k=>sec.querySelectorAll(`input[name="${k}${i}"]`).forEach(r=>r.onchange=()=>{if(k==="t"){p.dg[p.tipo].t=+r.value;syncDg(t,p)}else p[k]=+r.value;rerenderKeep()}));
   });
   $("#bSave2").onclick=saveEditing;
   $("#bDel")&&($("#bDel").onclick=()=>{confirmDel=true;rerenderKeep()});
@@ -1045,7 +1076,7 @@ function csvText(fotosPor){
   const head=["codigo","especie","emplazamiento","fecha","evaluador","x_etrs89_utm30","y_etrs89_utm30","precision_m","perimetro_cm","dap_cm","altura_m","hd","edad","estructura","estado_general","vigor","transparencia","modo_rapido",
     "def_copa","lof_copa","def_tronco","lof_tronco","def_raiz","lof_raiz","inclinacion_g","tR_min","eval_avanzada","clase","clase_sugerida",
     "parte","parte_zona","modo_fallo","lof_parte","dianas","diana_tipo","diana_rango","n_dianas","diam_parte_mm","tamano_rango","pof_rango","notacion","riesgo","riesgo_equivalente","categoria","medida","riesgo_residual","coste_medida_eur","beneficio_medida_eur",
-    "actuacion","prioridad","revision","notas","fotos"];
+    "actuacion","apeo_motivo","alternativa","competencia","compite_con","estancia_bajo_copa","medidas_provisionales","diam_troncos_cm","prioridad","revision","notas","fotos"];
   const q=v=>{v=String(v??"");return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const n2=v=>v==null||v===""?"":String(v).replace(".",",");
   const j=a=>(a||[]).join(", ");
@@ -1053,7 +1084,7 @@ function csvText(fotosPor){
   arboles.forEach(t0=>{const t=visible(t0),v=t.v,hd=hdOf(t),tm=trMin(t),sg=sugClase(t);
     const base=[t.codigo,t.especie,t.emplazamiento,t.fecha,t.evaluador,n2(t.pos?.x),n2(t.pos?.y),t.pos?.acc!=null?Math.round(t.pos.acc):"",n2(v.per),n2(t.dap),n2(t.altura),hd?Math.round(hd):"",v.edad,v.estr,v.salud,v.vigor,v.transp,t.rapido?"sí":"no",
       j(v.copa_d),v.copa_lof,j(v.tronco_d),v.tronco_lof,j(v.raiz_d),v.raiz_lof,n2(v.tr_incl),tm!=null?n2(tm.toFixed(2)):"",v.avanz,t.clase,sg?sg.c:""];
-    const tail=[[...t.acts,t.accion].filter(Boolean).join(" · "),t.prio,t.revision,t.notas,(fotosPor[t.id]||[]).join(", ")];
+    const tail=[[...t.acts,t.accion].filter(Boolean).join(" · "),t.apeoMot,t.alt?t.alt+(t.altCond?" si "+t.altCond:""):"",v.comp,v.compcon,j((v.estancia||[]).filter(x=>x!=="Ninguno")),j((v.prov||[]).filter(x=>x!=="Ninguna")),v.multi,t.prio,t.revision,t.notas,(fotosPor[t.id]||[]).join(", ")];
     const ps=t.rapido||!t.partes.length?[null]:t.partes;
     ps.forEach(p=>{const mid_=p?(()=>{const r=partRisk(p),rr=p.fres?partRisk({...p,s:p.sres||p.s,f:p.fres}):null;
         const d=dom(p);return [p.nombre,p.zona,p.modo,p.lof,dianasTxt(p),targets(p).length?TARGET[d.tipo].label:"",d.t||"",nT(p),p.diam,sizeApplies(p)?(p.s||""):"P",p.f||"",notation(p),fmtPart(p),fmtRisk(r),band(r).t,p.mit,rr!=null?fmtRisk(rr):"",n2(p.coste),(b=>b==null?"":Math.round(b))(partBenefit(p))]})():Array(19).fill("");
@@ -1070,7 +1101,7 @@ function geojsonText(fotosPor){
     clase:t.clase||null,clase_sugerida:(sugClase(t)||{}).c||null,lof_max:lmax,tR_min:tm!=null?+tm.toFixed(2):null,
     def_copa:(v.copa_d||[]).join(", ")||null,def_tronco:(v.tronco_d||[]).join(", ")||null,def_raiz:(v.raiz_d||[]).join(", ")||null,
     n_partes:t.rapido?0:t.partes.length,peor_parte:w?.p?.nombre||null,notacion:w&&w.r!=null?notation(w.p):null,riesgo:t.rapido?null:fmtRisk(r),riesgo_valor:r,categoria:t.rapido?null:band(r).t,
-    actuacion:[...t.acts,t.accion].filter(Boolean).join(" · ")||null,prioridad:t.prio?+t.prio:null,revision:t.revision||null,notas:t.notas||null,fotos:(fotosPor[t.id]||[]).join(", ")}}});
+    actuacion:[...t.acts,t.accion].filter(Boolean).join(" · ")||null,apeo_motivo:t.apeoMot||null,alternativa:t.alt?t.alt+(t.altCond?" si "+t.altCond:""):null,competencia:v.comp||null,estancia:(v.estancia||[]).filter(x=>x!=="Ninguno").join(", ")||null,medidas_prov:(v.prov||[]).filter(x=>x!=="Ninguna").join(", ")||null,prioridad:t.prio?+t.prio:null,revision:t.revision||null,notas:t.notas||null,fotos:(fotosPor[t.id]||[]).join(", ")}}});
   return JSON.stringify({type:"FeatureCollection",name:"arbolado_ISA_VTA_QTRA",crs:{type:"name",properties:{name:"urn:ogc:def:crs:EPSG::25830"}},features:feats},null,1);
 }
 // ZIP sin compresión (las JPEG ya van comprimidas)
@@ -1234,7 +1265,7 @@ function fichaHtml(t,fotos,ent){
   p1+=`<h3>Conclusión de la evaluación visual</h3>
     <div class="fclase" style="--cc:${c?({grn:"#3f9a37",yel:"#d9b400",amb:"#e07b12",red:"#c8281b"})[CLASES[c].k]:"#8a8a8a"}">${t.clase?`<span class="big fc-${CLASES[c].k}">${c}</span><div><b>${CLASES[c].n}</b><br>${CLASES[c].r}.${s&&s.c!==c?` <span class="gr">(sugerida por los datos: ${s.c})</span>`:""}</div>`:c?`<span class="big fc-${CLASES[c].k}" style="background:none;outline:2px dashed currentColor">${c}</span><div><b>Clase sin confirmar</b> · sugerida por los datos: ${CLASES[c].n}<br><span class="gr">${esc(s.w)}</span></div>`:"<div>Clase sin asignar</div>"}</div>
     <div class="fgrid f3">${kv("Limitaciones",val(v.lim))}${kv("Datos",val(v.datos))}${kv("Observaciones",val(v.obs))}</div>
-    ${two?"":`<h3>Actuación</h3><div class="fconc"><span>Actuación</span><span><b>${[...t.acts,t.accion].filter(Boolean).map(esc).join(" · ")||"—"}</b></span><span>Próxima revisión</span><span>${fdate(t.revision)}</span></div>
+    ${two?"":`<h3>Actuación</h3><div class="fconc"><span>Actuación</span><span><b>${esc(actTxt(t))||"—"}</b></span><span>Próxima revisión</span><span>${fdate(t.revision)}</span></div>
       ${nf?`<h3>Fotografías</h3><div class="fphotos" style="--n:${Math.min(nf,4)}">${fs.map(f=>`<figure><img src="${repURL(f)}" alt="${esc(f.nombre)}"><figcaption>${esc(f.nombre)}</figcaption></figure>`).join("")}</div>`:""}`}
     ${foot}</article>`;
   if(!two)return p1;
@@ -1255,7 +1286,7 @@ function fichaHtml(t,fotos,ent){
     <div class="fconc">
       <span>Riesgo QTRA más alto</span><span><span class="fchip fc-${tb.k}">${fmtRisk(tr)}</span> <b>${tb.t}</b> — ${tb.a}</span>
       <span>Clase VTA</span><span>${c?`<b>${c} · ${CLASES[c].n}</b>${t.clase?"":" (sugerida, sin confirmar)"}`:"—"}</span>
-      <span>Actuación</span><span><b>${[...t.acts,t.accion].filter(Boolean).map(esc).join(" · ")||"—"}</b></span>
+      <span>Actuación</span><span><b>${esc(actTxt(t))||"—"}</b></span>
       <span>Prioridad</span><span>${t.prio?`<b>${t.prio}</b> · ${PRIO[t.prio]}`:"—"}</span>
       <span>Próxima revisión</span><span>${fdate(t.revision)}</span>
       ${t.notas?`<span>Notas</span><span>${esc(t.notas)}</span>`:""}
