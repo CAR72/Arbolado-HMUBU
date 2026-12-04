@@ -544,7 +544,7 @@ const fmtM=v=>v==null||v===""?"":Number(v).toLocaleString("es-ES",{minimumFracti
 const info=g=>g?`<button type="button" class="info" data-g="${g}" aria-label="Qué significa">i</button>`:"";
 function showGloss(g){const b=$("#gloss");b.querySelector("p").textContent=GLOSS[g]||"";b.hidden=false}
 
-const APP_VER="3.16";
+const APP_VER="3.17";
 let rapidoAsk=false,mapOpen=false,lmap=null,mapLayer="pnoa";
 const PUNTO="#e3261b";
 function closeMap(){mapOpen=false;if(lmap){lmap.remove();lmap=null}}
@@ -1060,8 +1060,9 @@ async function addFotos(files){
   for(const file of files){
     try{
       const blob=await shrink(file,1600,0.82);
-      const n=editingFotos.length+1;
-      const f={id:uid(),arbolId:editing.id,blob,nombre:`${(editing.codigo||"arbol").replace(/[^\w-]+/g,"_")}_${String(n).padStart(2,"0")}.jpg`,fecha:new Date().toISOString(),pos:editing.pos?{x:editing.pos.x,y:editing.pos.y}:null};
+      const pre=(editing.codigo||"arbol").replace(/[^\w-]+/g,"_");let n=editingFotos.length+1;
+      while(editingFotos.some(x=>x.nombre===`${pre}_${String(n).padStart(2,"0")}.jpg`))n++;
+      const f={id:uid(),arbolId:editing.id,blob,nombre:`${pre}_${String(n).padStart(2,"0")}.jpg`,fecha:new Date().toISOString(),pos:editing.pos?{x:editing.pos.x,y:editing.pos.y}:null};
       await tx("fotos","readwrite",s=>s.put(f));editingFotos.push(f);
     }catch(e){toast("No se pudo guardar una foto")}
   }
@@ -1118,11 +1119,19 @@ function makeZip(entries){ // [{name, data:Uint8Array}]
   const cs=central.reduce((a,b)=>a+b.length,0);const end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
   return new Blob([...parts,...central,new Uint8Array(end.buffer)],{type:"application/zip"});
 }
+// Nombre de cada foto = código actual del árbol + orden de toma. Corrige fotos con el código viejo o números repetidos.
+async function renombrarFotos(fotos,cod){
+  const por={};fotos.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(f=>{if(cod[f.arbolId])(por[f.arbolId]=por[f.arbolId]||[]).push(f)});
+  const chg=[];
+  for(const id in por){const pre=String(cod[id]).replace(/[^\w-]+/g,"_");por[id].forEach((f,i)=>{const nm=`${pre}_${String(i+1).padStart(2,"0")}.jpg`;if(f.nombre!==nm){f.nombre=nm;chg.push(f)}})}
+  if(chg.length)await tx("fotos","readwrite",s=>chg.forEach(f=>s.put(f)));
+  return chg.length}
 async function exportZip(){
   if(!arboles.length){toast("No hay árboles que exportar");return}
   toast("Preparando exportación…");
   const enc=new TextEncoder(),fotos=await getAll("fotos"),fotosPor={},entries=[],usados=new Set();
   const cod={};arboles.forEach(t=>cod[t.id]=t.codigo);
+  await renombrarFotos(fotos,cod);
   for(const f of fotos.sort((a,b)=>a.fecha.localeCompare(b.fecha))){if(!cod[f.arbolId])continue;
     let n=f.nombre;let k=1;while(usados.has(n))n=f.nombre.replace(/\.jpg$/,`_${++k}.jpg`);usados.add(n);
     (fotosPor[f.arbolId]=fotosPor[f.arbolId]||[]).push(n);
