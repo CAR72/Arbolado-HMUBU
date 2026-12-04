@@ -59,6 +59,8 @@ header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:1
 .minimap,#lmap{isolation:isolate;position:relative}
 .minimap{height:220px;border-radius:6px;border:1px solid var(--line);background:#d9d7cf;margin:8px 0 2px;z-index:0}
 .minimap.edit{height:300px;outline:2px solid #e3261b}
+.cadtip{font-size:10px;padding:0 3px;background:rgba(255,255,255,.8);border:0;box-shadow:none;color:#1b4f8a}
+.mcad{width:12px;height:12px;border-radius:50%;border:2px solid #2b7bd6;background:rgba(255,255,255,.55)}
 .mdrag{width:26px;height:26px;border-radius:50%;background:#e3261b;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.4)}
 .mlab{background:rgba(255,255,255,.88);border:0;box-shadow:none;padding:0 3px;font:600 11px "Barlow",sans-serif;color:#1d1f19}
 .mlab::before{display:none}
@@ -401,7 +403,7 @@ function tx(store,mode,fn){return new Promise((res,rej)=>{const t=idb.transactio
 const getAll=store=>new Promise((res,rej)=>{const r=idb.transaction(store).objectStore(store).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const fotosDe=id=>new Promise((res,rej)=>{const r=idb.transaction("fotos").objectStore("fotos").index("arbol").getAll(id);r.onsuccess=()=>res(r.result.sort((a,b)=>a.fecha.localeCompare(b.fecha)));r.onerror=()=>rej(r.error)});
 let arboles=[], fotoCount={};
-async function loadAll(){arboles=(await getAll("arboles")).map(migrate);const fs=await getAll("fotos");fotoCount={};fs.forEach(f=>fotoCount[f.arbolId]=(fotoCount[f.arbolId]||0)+1)}
+async function loadAll(){arboles=(await getAll("arboles")).map(migrate);const fs=await getAll("fotos");try{const cod={};arboles.forEach(t=>cod[t.id]=t.codigo);await renombrarFotos(fs,cod)}catch(e){}fotoCount={};fs.forEach(f=>fotoCount[f.arbolId]=(fotoCount[f.arbolId]||0)+1)}
 
 // ===================== Esquema ISA/VTA =====================
 const LOF=["Improbable","Posible","Probable","Inminente"];
@@ -544,7 +546,7 @@ const fmtM=v=>v==null||v===""?"":Number(v).toLocaleString("es-ES",{minimumFracti
 const info=g=>g?`<button type="button" class="info" data-g="${g}" aria-label="Qué significa">i</button>`:"";
 function showGloss(g){const b=$("#gloss");b.querySelector("p").textContent=GLOSS[g]||"";b.hidden=false}
 
-const APP_VER="3.17";
+const APP_VER="3.19";
 let rapidoAsk=false,mapOpen=false,lmap=null,mapLayer="pnoa";
 const PUNTO="#e3261b";
 function closeMap(){mapOpen=false;if(lmap){lmap.remove();lmap=null}}
@@ -556,20 +558,40 @@ function loadLeaflet(){if(window.L)return Promise.resolve();if(loadLeaflet.p)ret
   return loadLeaflet.p=add("lib/leaflet.js","lib/leaflet.css").catch(()=>add(C+"leaflet.js",C+"leaflet.css")).catch(()=>{loadLeaflet.p=null})}
 // Mapa pequeño en la ficha con la posición tomada; en modo «Ajustar» el punto se puede arrastrar
 let miniMap=null,miniEdit=false;
+// Puntos del plano CAD (cad_puntos.json: [nº CAD, x, y, lat, lon]). Sirven de guía y para «enganchar» el árbol al tocar cerca.
+let CADPTS=null;
+async function loadCad(){if(CADPTS)return CADPTS;try{const r=await fetch("cad_puntos.json");CADPTS=r.ok?await r.json():[]}catch(e){CADPTS=[]}return CADPTS}
+const SNAP_M=2.5;
+function centroDefecto(t){
+  const con=arboles.filter(a=>a.id!==t.id&&latlonOf(a.pos)).sort((a,b)=>String(b.pos.fecha||"").localeCompare(String(a.pos.fecha||"")));
+  if(con.length)return latlonOf(con[0].pos);
+  return CADPTS&&CADPTS.length?{lat:CADPTS.reduce((s,p)=>s+p[3],0)/CADPTS.length,lon:CADPTS.reduce((s,p)=>s+p[4],0)/CADPTS.length}:{lat:40.4,lon:-3.7}}
+function colocar(t,lat,lon){
+  const u=toUTM30(lat,lon),usados=new Set(arboles.filter(a=>a.id!==t.id&&a.pos&&a.pos.cad).map(a=>+a.pos.cad));
+  let best=null;(CADPTS||[]).forEach(p=>{if(usados.has(p[0]))return;const d=Math.hypot(p[1]-u.x,p[2]-u.y);if(d<=SNAP_M&&(!best||d<best.d))best={p,d}});
+  const prev=t.pos?(t.pos.prev||(t.pos.fuente==="gps"?{x:t.pos.x,y:t.pos.y,acc:t.pos.acc,fuente:"gps"}:null)):null;
+  t.pos=best?{x:best.p[1],y:best.p[2],lat:best.p[3],lon:best.p[4],acc:null,fuente:"cad",cad:best.p[0],prev,fecha:new Date().toISOString()}
+            :{x:u.x,y:u.y,lat,lon,acc:null,fuente:"mapa",prev,fecha:new Date().toISOString()};
+  const c=$("#gpsCard .coords");if(c)c.innerHTML=`X ${fmtM(t.pos.x)}<br>Y ${fmtM(t.pos.y)}`;
+  const sb=$("#miniSub");if(sb)sb.innerHTML=best?`Enganchado al árbol nº <b>${best.p[0]}</b> del CAD. Pulsa Hecho para terminar.`:`Punto colocado a mano (sin árbol CAD a menos de ${String(SNAP_M).replace(".",",")} m). Pulsa Hecho para terminar.`;
+  return t.pos}
 async function initMini(t){
   if(miniMap){try{miniMap.remove()}catch(e){}miniMap=null}
-  const el=$("#miniMap"),ll=latlonOf(t.pos);if(!el||!ll)return;
-  await loadLeaflet();if(typeof L==="undefined"){el.innerHTML=`<div class="empty">Sin cobertura: no se puede mostrar el mapa.</div>`;return}
+  const el=$("#miniMap");if(!el)return;
+  await Promise.all([loadLeaflet(),loadCad()]);if(typeof L==="undefined"){el.innerHTML=`<div class="empty">Sin cobertura: no se puede mostrar el mapa.</div>`;return}
   if(!el.isConnected||editing!==t)return;
-  const m=miniMap=L.map(el,{zoomControl:true,attributionControl:false,maxZoom:21,scrollWheelZoom:false}).setView([ll.lat,ll.lon],19);
+  let ll=latlonOf(t.pos);const ctr=ll||centroDefecto(t);
+  const m=miniMap=L.map(el,{zoomControl:true,attributionControl:false,maxZoom:21,scrollWheelZoom:false}).setView([ctr.lat,ctr.lon],ll?19:18);
   L.tileLayer(BASEMAPS.pnoa.url("{z}","{x}","{y}"),{maxNativeZoom:19,maxZoom:21}).addTo(m);
-  arboles.filter(a=>a.id!==t.id).forEach(a=>{const q=latlonOf(a.pos);if(q)L.circleMarker([q.lat,q.lon],{radius:5,color:"#fff",weight:1.5,fillColor:"#8a8a8a",fillOpacity:1}).bindTooltip(esc(a.codigo||""),{direction:"right",offset:[5,0]}).addTo(m)});
-  if(t.pos.acc&&!miniEdit)L.circle([ll.lat,ll.lon],{radius:t.pos.acc,color:"#e3261b",weight:1,fillOpacity:.08,interactive:false}).addTo(m);
+  const usados=new Set(arboles.filter(a=>a.id!==t.id&&a.pos&&a.pos.cad).map(a=>+a.pos.cad));
+  if(miniEdit)(CADPTS||[]).forEach(p=>{if(!usados.has(p[0]))L.marker([p[3],p[4]],{interactive:false,icon:L.divIcon({className:"",html:'<div class="mcad"></div>',iconSize:[12,12],iconAnchor:[6,6]})}).bindTooltip(String(p[0]),{permanent:m.getZoom()>=20,direction:"right",offset:[4,0],className:"cadtip"}).addTo(m)});
+  arboles.filter(a=>a.id!==t.id).forEach(a=>{const q=latlonOf(a.pos);if(q)L.circleMarker([q.lat,q.lon],{radius:5,color:"#fff",weight:1.5,fillColor:"#8a8a8a",fillOpacity:1,interactive:!miniEdit}).bindTooltip(esc(a.codigo||""),{direction:"right",offset:[5,0]}).addTo(m)});
+  if(t.pos&&t.pos.acc&&!miniEdit)L.circle([ll.lat,ll.lon],{radius:t.pos.acc,color:"#e3261b",weight:1,fillOpacity:.08,interactive:false}).addTo(m);
   if(miniEdit){
-    const mk=L.marker([ll.lat,ll.lon],{draggable:true,icon:L.divIcon({className:"",html:'<div class="mdrag"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(m);
-    mk.on("dragend",()=>{const g=mk.getLatLng(),u=toUTM30(g.lat,g.lng);t.pos={x:u.x,y:u.y,lat:g.lat,lon:g.lng,acc:null,fuente:"mapa",prev:t.pos.prev||(t.pos.fuente==="gps"?{x:t.pos.x,y:t.pos.y,acc:t.pos.acc}:null),fecha:new Date().toISOString()};
-      const c=$("#gpsCard .coords");if(c)c.innerHTML=`X ${fmtM(u.x)}<br>Y ${fmtM(u.y)}`});
-  }else L.circleMarker([ll.lat,ll.lon],{radius:8,color:"#fff",weight:2,fillColor:"#e3261b",fillOpacity:1}).addTo(m);
+    let mk=null;const pon=(lat,lon)=>{const p=colocar(t,lat,lon);if(!mk){mk=L.marker([p.lat,p.lon],{draggable:true,icon:L.divIcon({className:"",html:'<div class="mdrag"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(m);mk.on("dragend",()=>{const g=mk.getLatLng();pon(g.lat,g.lng)})}else mk.setLatLng([p.lat,p.lon])};
+    if(ll){mk=L.marker([ll.lat,ll.lon],{draggable:true,icon:L.divIcon({className:"",html:'<div class="mdrag"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(m);mk.on("dragend",()=>{const g=mk.getLatLng();pon(g.lat,g.lng)})}
+    m.on("click",e=>pon(e.latlng.lat,e.latlng.lng));
+  }else if(ll)L.circleMarker([ll.lat,ll.lon],{radius:8,color:"#fff",weight:2,fillColor:"#e3261b",fillOpacity:1}).addTo(m);
 }
 async function renderMap(){
   const pts=arboles.map(t=>({t,ll:latlonOf(t.pos),c:claseDe(t)})).filter(x=>x.ll),sin=arboles.length-pts.length;
@@ -681,13 +703,13 @@ function gpsHtml(t){
   return `<section class="card" id="gpsCard">
     <div class="row" style="justify-content:space-between"><div class="eyebrow">Posición · ETRS89 UTM 30N (EPSG:25830)</div>
       ${p&&p.acc!=null?`<span class="acc ${accClass(p.acc)}">± ${Math.round(p.acc)} m</span>`:""}</div>
-    ${p?`<div class="coords">X ${fmtM(p.x)}<br>Y ${fmtM(p.y)}</div><div class="sub">${p.fuente==="gps"?`GPS${p.n>1?` (media de ${p.n} lecturas)`:""} · ${esc((p.fecha||"").replace("T"," ").slice(0,16))}${p.lat!=null?` · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`:""}`:p.fuente==="mapa"?"Ajustada en el mapa":p.fuente==="cad"?`Del plano CAD${p.cad?` (árbol nº ${esc(p.cad)})`:""}${p.prev?` · el GPS la situaba a ${Math.round(Math.hypot(p.prev.x-p.x,p.prev.y-p.y))} m`:""}`:"Introducida a mano"}${p.lon!=null&&(p.lon<-6||p.lon>0)?" · Fuera del huso 30: coordenadas prolongadas":""}</div>`:`<div class="sub">Sin posición. Ponte junto al tronco y pulsa <b>Tomar GPS</b>.</div>`}
-    ${p&&!live?`<div class="minimap${miniEdit?" edit":""}" id="miniMap"></div>
-      <div class="sub">${miniEdit?"<b>Arrastra el punto rojo</b> hasta el tronco y pulsa Hecho.":"Punto rojo: este árbol · gris: los ya guardados. Hace falta cobertura para la ortofoto."}</div>`:""}
+    ${p?`<div class="coords">X ${fmtM(p.x)}<br>Y ${fmtM(p.y)}</div><div class="sub">${p.fuente==="gps"?`GPS${p.n>1?` (media de ${p.n} lecturas)`:""} · ${esc((p.fecha||"").replace("T"," ").slice(0,16))}${p.lat!=null?` · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`:""}`:p.fuente==="mapa"?"Manual sobre la ortofoto":p.fuente==="cad"?`Del plano CAD${p.cad?` (árbol nº ${esc(p.cad)})`:""}${p.prev?` · el GPS la situaba a ${Math.round(Math.hypot(p.prev.x-p.x,p.prev.y-p.y))} m`:""}`:"Introducida a mano"}${p.lon!=null&&(p.lon<-6||p.lon>0)?" · Fuera del huso 30: coordenadas prolongadas":""}</div>`:`<div class="sub">Sin posición. Ponte junto al tronco y pulsa <b>Tomar GPS</b>.</div>`}
+    ${(p||miniEdit)&&!live?`<div class="minimap${miniEdit?" edit":""}" id="miniMap"></div>
+      <div class="sub" id="miniSub">${miniEdit?"<b>Toca en la ortofoto</b> donde está el tronco (o arrastra el punto rojo). Si tocas a menos de 2,5 m de un árbol del CAD (círculo azul), se engancha a él. Pulsa Hecho al terminar.":"Punto rojo: este árbol · gris: los ya guardados. Hace falta cobertura para la ortofoto."}</div>`:""}
     ${live?`<div class="banner" id="gpsLive">Buscando señal… ${gpsBest?`mejor precisión ± ${Math.round(gpsBest.acc)} m`:""}</div>`:""}
     <div class="row">
       ${live?`<button class="btn primary" id="bGpsStop">Fijar esta posición</button><button class="btn ghost" id="bGpsCancel">Cancelar</button>`
-            :`<button class="btn primary" id="bGps">📍 Tomar GPS</button><button class="btn ghost" id="bManual">Escribir X/Y</button>${p?`<button class="btn ghost" id="bMini">${miniEdit?"Hecho":"Ajustar en el mapa"}</button><button class="btn ghost" id="bPosDel">Borrar</button>`:""}`}
+            :`<button class="btn primary" id="bGps">📍 Tomar GPS</button><button class="btn ${p?"ghost":""}" id="bMini">${miniEdit?"✔ Hecho":p?"Ajustar en ortofoto":"✋ Manual (ortofoto)"}</button><button class="btn ghost" id="bManual">Escribir X/Y</button>${p?`<button class="btn ghost" id="bPosDel">Borrar</button>`:""}`}
     </div>
     <div class="gpsbox" id="manualBox" hidden>
       <label class="f">X (m)<input id="mX" inputmode="decimal" placeholder="442400" value="${p?esc(p.x):""}"></label>
@@ -990,7 +1012,7 @@ function bindEditor(){
     $("#bGpsStop")&&($("#bGpsStop").onclick=()=>fixGps());
     $("#bGpsCancel")&&($("#bGpsCancel").onclick=()=>{stopGps();rerenderKeep()});
     $("#bPosDel")&&($("#bPosDel").onclick=()=>{t.pos=null;miniEdit=false;rerenderKeep()});
-    $("#bMini")&&($("#bMini").onclick=()=>{miniEdit=!miniEdit;rerenderKeep()});
+    $("#bMini")&&($("#bMini").onclick=()=>{if(miniEdit&&!t.pos){toast("Toca en la ortofoto para colocar el árbol");return}miniEdit=!miniEdit;rerenderKeep()});
     initMini(t);
     $("#bManual")&&($("#bManual").onclick=()=>{$("#manualBox").hidden=false;$("#mX").focus()});
     $("#bManualOk")&&($("#bManualOk").onclick=()=>{const x=parseFloat($("#mX").value.replace(",",".")),y=parseFloat($("#mY").value.replace(",","."));
